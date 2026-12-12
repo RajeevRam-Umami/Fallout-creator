@@ -1,0 +1,1121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fallout 2d20 character creator</title>
+<meta name="claude:search" content="A step-by-step character creator for the Fallout 2d20 tabletop roleplaying game, written for first-time players. You pick an origin, spend S.P.E.C.I.A.L. points, tag skills, choose a perk and starting gear, with plain-English explanations and live derived stats. It ends by exporting a fillable, editable PDF character sheet. Vault blue and yellow, like a guided character builder or sheet generator.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0c1830);--card:light-dark(#f2f5fb,#132546);--line:light-dark(#d5dceb,#25406b);--ink:light-dark(#14213a,#e8eefb);--mute:light-dark(#53607a,#a7b6d3);--blue:#1b3a6b;--gold:#f2c230;--goldink:light-dark(#8a6500,#f2c230);--good:light-dark(#17703f,#6fdc9c);--bad:light-dark(#b3261e,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed",sans-serif;line-height:1.05;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+[hidden]{display:none!important}
+.wrap{max-width:1100px;margin:0 auto;padding:0 16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--blue);color:#fff;border-bottom:5px solid var(--gold)}
+header .wrap{padding-top:22px;padding-bottom:14px}
+header h1{font-size:clamp(32px,6vw,48px)}
+header p{margin:6px 0 14px;color:#cfdaf0;max-width:62ch}
+.steps{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;scrollbar-width:thin}
+.steps button{flex:none;border:0;border-radius:999px;padding:8px 14px;min-height:40px;background:#2a4f8a;color:#dfe8fb;font-weight:600;font-size:14px}
+.steps button.on{background:var(--gold);color:#1b2a44}
+.steps button.done::after{content:" ✓"}
+</style>
+<header><div class="wrap">
+<h1>Build your wasteland survivor</h1>
+<p>A guided Fallout 2d20 character creator. Every choice explains what it does at the table, the numbers update as you go, and the last step gives you a fillable PDF sheet.</p>
+<p style="margin:-6px 0 12px;font-size:14px"><span class="info" style="margin:0 6px 0 0;background:var(--gold);color:#1b2a44" aria-hidden="true">i</span>Marks rules that Modiphius’s official errata changed from the first printing. Tap it to see what changed.</p>
+<nav class="steps" id="steps" aria-label="Steps"></nav>
+</div></header>
+
+<style>
+.bar{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.bar .wrap{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;padding-top:8px;padding-bottom:8px}
+@media(max-width:600px){.bar .wrap{grid-template-columns:repeat(3,minmax(0,1fr))}.stat b{font-size:19px!important}}
+.stat{background:var(--card);border-radius:8px;padding:5px 10px}
+.stat b{display:block;font:700 22px/1.1 "Barlow Condensed",sans-serif}
+.stat span{font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.stat.flash{box-shadow:0 0 0 2px var(--gold)}
+</style>
+<div class="bar"><div class="wrap" id="bar"></div></div>
+
+<style>
+main{padding:24px 0 110px}
+main h2{font-size:clamp(28px,4.5vw,40px);margin-bottom:6px}
+.lede{color:var(--mute);max-width:70ch;margin:0 0 18px}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}
+.card{background:var(--card);border:2px solid transparent;border-radius:12px;padding:14px 16px;text-align:left;width:100%}
+button.card:hover{border-color:var(--line)}
+.card.on{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold)}
+.card h3{font-size:24px;margin-bottom:4px}
+.card .short{margin:0 0 8px;font-weight:600}
+.card ul{margin:0;padding-left:20px;font-size:15px}
+.card li{margin:2px 0}
+.plus{color:var(--good)}.minus{color:var(--bad)}
+.note{border-left:4px solid var(--gold);background:var(--card);padding:10px 14px;border-radius:0 8px 8px 0;margin:14px 0;font-size:15px;max-width:80ch}
+.pill{display:inline-block;font-size:12px;font-weight:600;border-radius:999px;padding:2px 9px;background:var(--line);margin:2px 4px 2px 0}
+.pill.gold{background:var(--gold);color:#1b2a44}
+.pill.red{background:var(--bad);color:#fff}
+label.f{display:block;font-weight:600;font-size:14px;margin-bottom:4px}
+input[type=text],textarea,select{width:100%;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:10px 12px;font-size:16px;min-height:44px}
+textarea{min-height:90px}
+.row2{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));margin-bottom:18px}
+.step{display:none}.step.on{display:block}
+.counter{display:inline-flex;align-items:center;gap:10px;background:var(--blue);color:#fff;border-radius:10px;padding:8px 14px;font-weight:600;margin:0 8px 12px 0}
+.counter b{font:700 26px/1 "Barlow Condensed",sans-serif;color:var(--gold)}
+.counter.over b{color:#ff8a80}
+.stepper{display:flex;align-items:center;gap:6px}
+.stepper button{width:44px;height:44px;border-radius:8px;border:1px solid var(--line);background:var(--bg);font-size:22px;font-weight:600;line-height:1}
+.stepper button:disabled{opacity:.35;cursor:not-allowed}
+.stepper output{min-width:38px;text-align:center;font:700 30px/1 "Barlow Condensed",sans-serif}
+.attr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;align-items:center}
+.attr p{margin:4px 0 0;font-size:14.5px;color:var(--mute)}
+.attr .uses{grid-column:1/-1;font-size:13.5px}
+.skill{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:10px 12px;border-radius:10px;background:var(--card);border:2px solid transparent}
+.skill.tag{border-color:var(--gold)}
+.skill .d{grid-column:1/-1;font-size:14px;color:var(--mute);margin:0}
+.skill h3{font-size:21px}
+.tagbtn{border:1px solid var(--line);background:var(--bg);border-radius:8px;min-height:40px;padding:0 12px;font-weight:600;font-size:14px}
+.skill.tag .tagbtn{background:var(--gold);color:#1b2a44;border-color:var(--gold)}
+.tn{font-size:13px;color:var(--mute)}
+.tn b{color:var(--ink)}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 14px}
+.btn{border:0;border-radius:10px;min-height:44px;padding:0 18px;font-weight:600;background:var(--blue);color:#fff}
+.btn.gold{background:var(--gold);color:#1b2a44}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.perk{display:flex;flex-direction:column;gap:4px}
+.perk .req{font-size:13px;color:var(--mute)}
+.perk.locked{opacity:.6}
+.dice{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;max-width:420px;margin:8px 0}
+.dice div{background:var(--bg);border:1px solid var(--line);border-radius:8px;text-align:center;padding:4px;font-size:13px}
+.dice b{display:block;font:700 20px/1.2 "Barlow Condensed",sans-serif}
+.items li{margin:5px 0}
+.items select{display:inline-block;width:auto;max-width:100%;min-height:38px;padding:4px 8px;margin-left:4px}
+.warn li{color:var(--bad)}
+.info{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:var(--blue);color:#fff;font:700 13px/1 Georgia,serif;font-style:italic;margin-left:6px;vertical-align:middle;cursor:pointer;flex:none}
+:root[data-theme=dark] .info,.info:hover{background:var(--gold);color:#1b2a44}
+.errnote{display:block;border-left:3px solid var(--gold);background:var(--bg);padding:6px 10px;margin:6px 0;font-size:14px;border-radius:0 6px 6px 0;text-align:left}
+.inv td:last-child{white-space:nowrap}
+.wlist{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr))}
+.wcard{background:var(--bg);border:2px solid var(--line);border-radius:12px;padding:12px}
+.wcard.on{border-color:var(--gold)}
+.wtop{display:flex;gap:10px;align-items:flex-start;cursor:pointer}.wtop input{width:24px;height:24px;flex:none;margin-top:2px}
+.wrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin:8px 0}
+.wrow>div{display:flex;flex-direction:column}
+.big{font:700 26px/1.1 "Barlow Condensed",sans-serif}
+.wcard details{margin:4px 0}
+.ammo{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;background:var(--card);border-radius:8px;padding:6px 10px;margin:8px 0}
+.ammo .stepper button{width:36px;height:36px;font-size:18px}
+.bash{border-top:1px dashed var(--line);padding-top:6px;margin-top:6px;font-size:15px}
+.mods summary{font-weight:600;cursor:pointer;min-height:32px}
+.mods select{font-size:14px}
+@media(max-width:600px){.inv tr:first-child{display:none}.inv tr{display:grid;grid-template-columns:minmax(0,1fr) auto;border-bottom:1px solid var(--line);padding:6px 0}.inv td{border:0;padding:2px 4px}.inv td:nth-child(2){grid-row:2}.inv td:nth-child(3){grid-row:1/3;grid-column:2;display:flex;flex-direction:column;gap:4px;align-items:stretch}}
+.prog{height:12px;border-radius:99px;background:var(--line);overflow:hidden;margin:8px 0}
+.prog i{display:block;height:100%;background:var(--gold)}
+.lvbig{font:700 64px/1 "Barlow Condensed",sans-serif;color:var(--goldink)}
+.dots{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}
+.dots span{padding:4px 12px;border-radius:99px;background:var(--line);font-size:14px;font-weight:600}
+.dots span.on{background:var(--gold);color:#1b2a44}
+.dots span.ok{background:var(--blue);color:#fff}
+.pickgrid{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));margin:10px 0}
+.pickgrid button{text-align:left;border:2px solid var(--line);background:var(--bg);border-radius:10px;padding:8px 12px;min-height:44px}
+.pickgrid button.on{border-color:var(--gold);background:var(--card)}
+.pickgrid button:disabled{opacity:.4}
+.pickgrid small{display:block;color:var(--mute)}
+input[type=number]{width:120px;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:10px;font-size:16px;min-height:44px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
+th{font-size:13px;color:var(--mute)}
+.scroll{overflow-x:auto}
+.foot{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);z-index:6}
+.foot .wrap{display:flex;justify-content:space-between;gap:10px;padding-top:10px;padding-bottom:calc(10px + env(safe-area-inset-bottom))}
+.foot .msg{align-self:center;font-size:14px;color:var(--mute);text-align:center;flex:1}
+#status{font-weight:600}
+@media(max-width:600px){.foot .msg{display:none}.attr .stepper button{width:40px;height:40px}}
+</style>
+<main><div class="wrap" id="app">
+
+<section class="step" data-s="0">
+<h2>1. Who are you, and where do you come from?</h2>
+<p class="lede">Your origin is the biggest choice you make. It sets a special trait, some limits, and which starting gear you can pick. Tap one to see the full effect — you can change it later.</p>
+<div class="row2">
+<div><label class="f" for="nm">Character name</label><input type="text" id="nm" placeholder="e.g. Nora Vance" autocomplete="off"></div>
+<div><label class="f" for="cn">One-line concept (optional)</label><input type="text" id="cn" placeholder="e.g. Ex-raider trying to go straight" autocomplete="off"></div>
+</div>
+<div class="grid" id="origins"></div>
+<div id="survivor"></div>
+<details class="note"><summary><b>New to 2d20? How a roll works (30 seconds)</b></summary>
+<p>When you try something risky, the GM picks a <b>skill</b> and an <b>attribute</b> and sets a difficulty (usually 0–3). Add them together to get your <b>target number (TN)</b>. Roll 2d20: each die that lands <b>at or under the TN</b> is one success. Meet the difficulty and you succeed. If the skill is <b>tagged</b>, any die at or under the skill's rank counts as <b>two</b> successes. A 20 causes a complication.</p>
+<p>Example: Sneak 2 + Agility 7 = TN 9. Roll 4 and 13 → one success.</p>
+<p>Damage uses <b>Combat Dice (CD)</b>, ordinary d6s read like this:</p>
+<div class="dice"><div>1<b>1</b></div><div>2<b>2</b></div><div>3<b>0</b></div><div>4<b>0</b></div><div>5<b>1+E</b></div><div>6<b>1+E</b></div></div>
+<p>“E” is an <b>Effect</b>, which triggers weapon extras like Piercing or Vicious.</p>
+</details>
+</section>
+
+<section class="step" data-s="1">
+<h2>2. S.P.E.C.I.A.L. attributes</h2>
+<p class="lede">Seven attributes describe your body and mind. Each starts at 5 and you get 5 points to raise them, up to 10. You can drop any one to 4 to get an extra point. Higher numbers make rolls easier, so put points where your character shines.</p>
+<div class="tools"><span class="counter" id="spc">Points left <b>5</b></span>
+<button class="btn ghost" data-arr="bal">Balanced</button><button class="btn ghost" data-arr="foc">Focused</button><button class="btn ghost" data-arr="spe">Specialised</button><button class="btn ghost" data-arr="rst">Reset</button></div>
+<p class="tn" style="margin-top:-6px">The preset buttons fill your highest values into the attributes that suit your origin’s tagged skills best; adjust after.</p>
+<div id="gifted"></div>
+<div class="grid" id="special"></div>
+</section>
+
+<section class="step" data-s="2">
+<h2>3. Tag skills and buy ranks</h2>
+<p class="lede">Tag skills are your specialities: they start at rank 2 and score <b>double successes</b> more often. Then spend skill points (9 + your Intelligence) to buy ranks, 1 point each. No skill can go above rank 3 at character creation. Each card shows your target number: attribute + rank.</p>
+<div class="tools"><span class="counter" id="tgc">Tags <b>0/3</b></span><span class="counter" id="skc">Skill points left <b>0</b></span></div>
+<div id="tagnote"></div>
+<div class="grid" id="skills"></div>
+</section>
+
+<section class="step" data-s="3">
+<h2>4. Pick your first perk</h2>
+<p class="lede">Perks are special edges — a re-roll here, extra damage there. You start with one. Only perks you qualify for right now are shown; flip the switch to see the rest and what they need.</p>
+<div class="tools"><span class="counter" id="pkc">Perks <b>0/1</b></span>
+<input type="text" id="pkq" placeholder="Search perks…" style="max-width:260px" aria-label="Search perks">
+<label style="display:flex;gap:6px;align-items:center;font-weight:600;font-size:14px"><input type="checkbox" id="pkall" style="width:22px;height:22px"> Show locked perks</label></div>
+<div class="grid" id="perks"></div>
+</section>
+
+<section class="step" data-s="4">
+<h2>5. Starting gear</h2>
+<p class="lede">Pick one equipment pack for your origin. Where a pack offers a choice, pick from the menu. Your tag skills also give you extra kit. Amounts written like “6 + 3 CD” mean 6 plus a roll of three Combat Dice — hit <b>Roll the dice</b> to settle them.</p>
+<div class="grid" id="packs"></div>
+<div id="packitems"></div>
+</section>
+
+<section class="step" data-s="5">
+<h2>6. Review and export</h2>
+<p class="lede">Here is your survivor. Fix anything flagged in red, then download the sheet. Every field in the PDF can be edited afterwards in any PDF reader, so you can track HP, ammo and caps during play.</p>
+<div id="warn"></div>
+<div class="tools"><button class="btn gold" id="pdf">Download editable PDF sheet</button><button class="btn ghost" id="json">Copy save code</button><button class="btn ghost" id="savefile">Save to file</button><button class="btn ghost" id="load">Load a save</button></div>
+<p id="status" role="status" style="margin:-4px 0 12px;font-weight:600"></p>
+<div id="codebox" hidden class="card" style="margin-bottom:12px"><label class="f" for="codetxt">Your save code — keep it somewhere safe (notes app, message to yourself)</label><textarea id="codetxt" readonly style="font:13px/1.4 ui-monospace,monospace;min-height:110px"></textarea><p class="tn">If it didn’t copy automatically, press and hold in the box, Select All, then Copy.</p></div>
+<div id="loadbox" hidden class="card" style="margin-bottom:12px"><label class="f" for="loadtxt">Paste a save code</label><textarea id="loadtxt" placeholder="Paste a save code here" style="font:13px/1.4 ui-monospace,monospace"></textarea><div class="tools" style="margin-top:8px"><button class="btn" id="loadgo">Load code</button><label class="btn ghost" style="display:inline-flex;align-items:center;cursor:pointer">Load from file<input type="file" id="loadfile" accept=".json,application/json,text/plain" style="position:absolute;width:1px;height:1px;opacity:0"></label></div><p class="tn">Loading replaces the character on screen.</p></div>
+<label class="f" for="notes">Background and appearance notes (go on the sheet)</label>
+<textarea id="notes" placeholder="Where did they grow up? What do they want? What do they look like?"></textarea>
+<div id="review"></div>
+</section>
+
+<section class="step" data-s="6">
+<h2>7. Level up</h2>
+<p class="lede">Each new level gives you <b>+1 max HP</b>, <b>+1 rank in one skill</b> (up to 6) and <b>one new perk</b>. We step you through each change. Skip anything you'd rather work out yourself — skipped changes are left off the exported sheet, so fill them in by hand.</p>
+<div id="lvl"></div>
+</section>
+
+</div></main>
+
+<div class="foot"><div class="wrap"><button class="btn ghost" id="back">Back</button><span class="msg" id="msg"></span><button class="btn gold" id="next">Next</button></div></div>
+
+<script async src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const STEPS=['Origin','S.P.E.C.I.A.L.','Skills','Perk','Gear','Review','Level up'];
+const SP=['STR','PER','END','CHA','INT','AGI','LCK'];
+const ATTR={
+STR:['Strength','Raw muscle. Melee and unarmed attacks, lifting and carrying.','More carry weight; STR 7+ adds bonus melee damage dice.'],
+PER:['Perception','Noticing things and aiming carefully. Energy weapons, lockpicking, explosives, driving.','Adds to Initiative (who acts first in a fight).'],
+END:['Endurance','Toughness and stamina. Heavy weapons and wilderness survival.','Adds to your max HP.'],
+CHA:['Charisma','Charm and force of personality. Talking, trading, leading.','Opens social perks like Dogmeat and Cap Collector.'],
+INT:['Intelligence','Brains and know-how. Medicine, repair, science and hacking.','Every point is one more skill point to spend right now.'],
+AGI:['Agility','Speed, balance and precision. Pistols and rifles, sneaking, throwing.','Adds to Initiative; AGI 9+ raises your Defense to 2.'],
+LCK:['Luck','Fortune. Not tied to any skill, but powers Luck Points.','Adds to max HP; each point is a Luck Point you can spend to re-roll, swap Luck in for another attribute, or add a lucky story detail.']};
+const SK=[['Athletics','STR','Lifting, climbing, jumping, running and swimming.'],['Barter','CHA','Haggling, buying and selling, knowing what things are worth.'],['Big Guns','END','Heavy weapons: miniguns, flamers, Fat Mans, gatling lasers.'],['Energy Weapons','PER','Laser and plasma pistols and rifles.'],['Explosives','PER','Grenades, mines and Molotovs — or disarming them.'],['Lockpick','PER','Opening locks without the key.'],['Medicine','INT','First aid, stabilising the dying, treating injuries and rads.'],['Melee Weapons','STR','Knives, bats, machetes, sledgehammers.'],['Pilot','PER','Driving and flying vehicles.'],['Repair','INT','Fixing and modding gear, crafting, mending robots.'],['Science','INT','Hacking terminals, programming robots, brewing chems.'],['Small Guns','AGI','Pistols, rifles and shotguns — the most common weapons.'],['Sneak','AGI','Moving quietly and staying hidden.'],['Speech','CHA','Persuading, inspiring, intimidating and lying.'],['Survival','END','Hunting, foraging, cooking, shelter, resisting hunger and thirst.'],['Throwing','AGI','Thrown knives, tomahawks and spears.'],['Unarmed','STR','Punching and kicking, or fist weapons like knuckles.']];
+const ORIG=[
+{id:'bos',n:'Brotherhood Initiate',s:'A recruit of a militant order that hoards pre-war technology.',good:['One extra tag skill, which must be Energy Weapons, Science or Repair.','Starts with a laser or 10mm pistol and Brotherhood gear.'],bad:['You must follow orders from your superiors. Disobey and you are thrown out and your tech taken back.'],trait:'The Chain That Binds',tt:'Extra tag skill (Energy Weapons, Science or Repair). Bound by the chain of command: follow orders from superiors; failing your duty means expulsion and loss of Brotherhood tech.',pack:'bos'},
+{id:'ghoul',n:'Ghoul',s:'A long-lived, radiation-scarred human. Rads heal you instead of hurting you.',good:['Immune to radiation damage — it heals you (1 HP per 3 rads).','Resting somewhere irradiated lets you re-roll to heal injuries.','Survival is tagged for free (+2 ranks), on top of your normal 3 tags.'],bad:['Some people distrust ghouls, so Charisma tests with them can be harder.'],trait:'Necrotic Post-Human',tt:'Immune to radiation damage; regain 1 HP per 3 radiation damage taken. When resting in an irradiated place, re-roll the dice pool to heal injuries. Survival is a bonus Tag skill (+2 ranks). Ages very slowly but is sterile. Prejudiced "smoothskins" may raise the difficulty or complication range of CHA tests.',pack:'waste'},
+{id:'sm',n:'Super Mutant',s:'A huge, virus-mutated brute. Very strong and tough, but not subtle.',good:['Strength and Endurance start at 7 and can reach 12.','Immune to radiation and poison damage.'],bad:['Intelligence and Charisma can never go above 6.','No skill can go above rank 4, ever.','Can only wear armor built for a super mutant.'],trait:'Forced Evolution',tt:'STR and END +2 (max 12). INT and CHA max 6. No skill above rank 4. Immune to radiation and poison damage. Over seven feet tall; can only wear armor made for super mutants.',pack:'sm',mod:{STR:2,END:2},max:{STR:12,END:12,INT:6,CHA:6}},
+{id:'handy',n:'Mister Handy',s:'A self-aware household robot with three arm attachments and a jet thruster.',good:['360° vision and chemical/radiation sensors: sight and smell PER tests are 1 easier.','Immune to radiation and poison. Hovers over rough terrain.','Arms come with built-in tools or weapons (with 20 shots each).'],bad:['Can’t use chems, food, drink or rest to heal — only repairs fix you.','Carry weight is fixed at 150 lbs.','No pincer arm means no Lockpick, Repair, Throwing or unarmed attacks.'],trait:'Mister Handy Robot',tt:'360° vision; sensors reduce difficulty of sight/smell PER tests by 1. Immune to radiation and poison damage. Cannot use chems or benefit from food, drink or rest; heals only through repairs. Hovers, ignoring difficult terrain. Carry weight fixed at 150 lbs (only modified armor raises it). Three arm attachments from the equipment pack. No pincer: no unarmed attacks, Lockpick, Repair or Throwing tests.',pack:'handy',robot:1},
+{id:'surv',n:'Survivor',s:'Born and raised in the wasteland. The most flexible origin.',good:['Pick two Survivor traits — or one trait plus a second perk.','Traits can add a tag skill, attribute points or combat tricks.'],bad:['Most traits come with a small drawback you choose to accept.'],trait:'Survivor',tt:'Choose two Survivor traits, or one trait and one extra perk.',pack:'waste'},
+{id:'vault',n:'Vault Dweller',s:'Raised in an underground Vault-Tec shelter, healthy but sheltered.',good:['One extra tag skill of your choice.','END tests to resist disease are 1 easier.','When the GM uses your Vault’s strange experiment against you, you regain a Luck Point.'],bad:['Once per quest the GM may throw a complication tied to your sheltered Vault upbringing.'],trait:'Vault Kid',tt:'One extra Tag skill of your choice. Reduce the difficulty of END tests to resist disease by 1. Once per quest the GM may introduce a complication tied to your Vault\'s experiment or sheltered upbringing; when they do, regain 1 Luck Point.',pack:'vault'}];
+const TRAITS=[
+{id:'edu',n:'Educated',g:'One extra tag skill.',b:'Fail a test with a non-tag skill and the GM gains 1 AP.'},
+{id:'fast',n:'Fast Shot',g:'A second ranged attack in your turn costs only 1 AP, not 2.',b:'You can’t use the Aim action.'},
+{id:'gift',n:'Gifted',g:'+1 to two S.P.E.C.I.A.L. attributes of your choice.',b:'One fewer maximum Luck Point.'},
+{id:'heavy',n:'Heavy Handed',g:'+1 Combat Die of melee damage.',b:'Melee and unarmed attacks complicate on a 19 or 20.'},
+{id:'small',n:'Small Frame',g:'Re-roll 1d20 on AGI tests involving balance or squeezing through.',b:'Carry weight is 150 + 5 × STR instead of 10 × STR.'},
+{id:'perk',n:'Extra perk',g:'Take a second perk instead of a second trait.',b:'—'}];
+// [name,ranks,req,summary,flag] flag r = not for robots
+const PERKS=[['Action Boy / Action Girl',1,{},'Taking a second major action (by spending AP) no longer makes that action harder.'],['Adamantium Skeleton',3,{END:7},'Harder to injure: attacks need 1 more damage per rank to cause a critical hit on you.'],['Adrenalin Rush',1,{STR:7},'While below max HP, count your STR as 10 for STR tests and melee.'],['Animal Friend',2,{CHA:6},'Animals and insects often decide not to attack you. Rank 2 can make one fight for you.'],['Aquaboy / Aquagirl',2,{END:5},'No radiation from swimming in irradiated water, and you hold your breath twice as long.'],['Armorer',4,{STR:5,INT:6},'Lets you fit mods to armor; each rank unlocks the next tier.'],['Awareness',1,{PER:7},'Aim at a close target and your next attack on it gains Piercing 1.'],['Barbarian',1,{STR:7,L:4},'+1 to +3 physical DR everywhere based on STR.','r'],['Basher',1,{STR:6},'Hitting people with the butt of your gun gains Vicious.'],['Better Criticals',1,{LCK:9},'Spend 1 Luck Point when you deal damage to make it a critical hit (an injury).'],['Big Leagues',1,{STR:8},'Two-handed melee weapons gain Vicious.'],['Black Widow / Lady Killer',1,{CHA:6},'Pick a gender: re-roll 1d20 on CHA tests to sway them, +1 CD damage against them.'],['Blacksmith',3,{STR:6,L:2},'Mod melee weapons; each rank unlocks the next tier.'],['Blitz',2,{AGI:9},'Move into reach and attack in melee on the same turn: re-roll 1d20.'],['Bloody Mess',1,{LCK:6},'Critical hits can cause an extra injury to a random location.'],['Can Do!',1,{LCK:5},'Scavenging somewhere with food finds one extra food item free.'],['Cap Collector',1,{CHA:5},'When trading, shift prices 10% in your favour.'],['Cautious Nature',1,{PER:7},'Spend AP to buy extra d20s and you may re-roll 1d20. Not with Daring Nature.','','Daring Nature'],['Center Mass',1,{AGI:7},'Shoot for the torso with no penalty, and re-roll 1d20 on that attack.'],['Chem Resistant',2,{END:7},'Less likely to get hooked on chems; rank 2 makes you immune.'],['Chemist',1,{INT:7},'Chems you make last twice as long; unlocks chem recipes.'],['Commando',2,{AGI:8,L:2},'Automatic guns (Fire Rate 3+) deal +1 CD per rank.'],['Comprehension',1,{INT:6},'Magazine bonuses can sometimes be used one extra time.'],['Concentrated Fire',1,{PER:8,AGI:6},'When spending ammo for extra damage, re-roll up to 3 Combat Dice.'],['Daring Nature',1,{LCK:7},'Buy extra d20s by giving the GM AP and you may re-roll 1d20. Not with Cautious Nature.','','Cautious Nature'],['Demolition Expert',1,{PER:6,LCK:6},'Explosives gain Vicious; unlocks explosive recipes.'],['Dodger',2,{AGI:6,L:4},'The Defend action gets easier.'],['Dogmeat',1,{CHA:5},'A loyal dog travels with you, fights beside you and sniffs things out.'],['Entomologist',1,{INT:7},'Attacks against insects gain Piercing 1.'],['Fast Metabolism',3,{END:6},'Heal +1 HP per rank whenever you regain HP (other than resting).','r'],['Faster Healing',1,{END:6},'When healing your own injuries (END + Survival), the first extra d20 is free.','r'],['Finesse',1,{AGI:9},'Once per fight, re-roll all damage dice on one attack for free.'],['Fortune Finder',3,{LCK:5,L:2},'Find more caps when scavenging.'],['Ghost',1,{PER:5,AGI:6},'Sneaking in shadows or darkness: the first extra d20 is free.'],["Grim Reaper's Sprint",1,{LCK:8},'Kill an enemy and you may add 2 AP to the group pool.'],['Gun Fu',3,{AGI:10},'After a ranged hit, spend AP and ammo to hit another nearby target.'],['Gun Nut',4,{INT:6,L:2},'Mod guns and heavy weapons; each rank unlocks the next tier.'],['Gunslinger',2,{AGI:7,L:2},'One-handed, slow-firing guns deal +1 CD per rank.'],['Hacker',1,{INT:8},'Hacking computers is 1 difficulty easier.'],['Healer',3,{INT:7},'First Aid heals +1 HP per rank.'],['Heave Ho!',1,{STR:8},'Spend 1 AP to throw a weapon one range band further.'],['Hunter',1,{END:6},'Attacks against mutated animals and insects gain Vicious.'],['Infiltrator',1,{PER:8},'Re-roll 1d20 when picking locks on doors and containers.'],['Inspirational',1,{CHA:8},'The group can save 1 more Action Point.'],['Intense Training',10,{L:2},'+1 to any S.P.E.C.I.A.L. attribute.'],['Iron Fist',2,{STR:6},'Unarmed attacks deal +1 CD.'],['Junktown Jerky Vendor',1,{CHA:8},'Buying and selling (CHA + Barter) is 1 difficulty easier.'],['Jury Rigging',1,{},'Patch broken gear without parts. The fix is temporary and a bit flaky.'],['Laser Commander',2,{PER:8,L:2},'Ranged energy weapons deal +1 CD per rank.'],['Lead Belly',2,{END:6},'Re-roll radiation from dodgy food and drink; rank 2 makes you immune.'],['Life Giver',5,{L:5},'+END to your max HP per rank.'],['Light Step',1,{},'Spend AP to ignore complications on AGI tests; re-roll to avoid pressure-plate traps.'],['Master Thief',1,{PER:8,AGI:9},'People find it harder to catch you picking locks or pockets.'],['Medic',1,{INT:8},'Re-roll 1d20 when using First Aid to treat an injury.'],['Meltdown',1,{PER:10},'Enemies killed by your energy weapons explode and hurt those nearby.'],['Mister Sandman',1,{AGI:9},'Sneak attacks with silenced weapons deal +2 CD.'],['Moving Target',1,{AGI:6},'Sprinting gives +1 Defense until your next turn.'],['Mysterious Stranger',1,{LCK:7},'Spend a Luck Point as a fight starts and a mysterious gunslinger may appear to shoot for you.'],['Nerd Rage!',3,{INT:8,L:2},'Below ¼ HP you gain DR and extra damage.'],['Night Person',1,{PER:7},'Darkness penalties are reduced by 1.'],['Ninja',1,{AGI:8},'Melee and unarmed sneak attacks deal +2 CD.'],['Nuclear Physicist',1,{INT:9},'Radiation weapons hit harder; fusion cores hold 3 more charges.'],['Pain Train',2,{STR:9,END:7},'In Power Armor or as a super mutant, charge into enemies and knock them down.'],['Paralyzing Palm',1,{STR:8},'Aimed unarmed attacks gain Stun.'],['Party Boy / Party Girl',1,{END:6,CHA:7},'Can’t get addicted to alcohol, and every drink heals 2 HP.'],['Pathfinder',1,{PER:6,END:6},'A good PER + Survival roll halves long-distance travel time.'],['Pharma Farma',1,{LCK:6},'Scavenging medicine or chems finds one extra item.'],['Pickpocket',3,{PER:8,AGI:8},'Ignore the first complication when stealing from (or planting on) someone.'],['Piercing Strike',1,{STR:7},'Unarmed and bladed attacks gain Piercing 1.'],['Pyromaniac',3,{END:6,L:2},'Fire weapons deal +1 CD per rank.'],['Quick Draw',1,{AGI:6},'Draw one weapon or item each turn without using an action.'],['Quick Hands',1,{AGI:8},'Spend 2 AP to add +2 to a gun’s Fire Rate for one attack.'],['Rad Resistance',2,{END:8},'+1 radiation DR everywhere per rank.'],['Refractor',2,{PER:6,LCK:7},'+1 energy DR everywhere per rank.'],['Ricochet',1,{LCK:10,L:5},'Spend Luck to bounce an enemy’s botched shot back at them.'],['Rifleman',2,{AGI:7,L:2},'Two-handed, slow-firing guns deal +1 CD per rank.'],['Robotics Expert',3,{INT:8,L:2},'Mod and repair robots; rank 3 reprograms them.'],['Science!',4,{INT:6,L:2},'Mod energy weapons and craft advanced armor mods.'],['Scoundrel',1,{CHA:7},'Ignore the first complication when you lie with Speech.'],['Scrapper',2,{L:3},'Salvage rarer components from scrap.'],['Scrounger',3,{LCK:6},'Find more ammo when scavenging.'],['Shotgun Surgeon',1,{STR:5,AGI:7},'Shotguns gain Piercing 1.'],['Size Matters',3,{END:7,AGI:6},'Heavy weapons deal +1 CD per rank.'],['Skilled',10,{L:3},'+1 to two skills, or +2 to one.'],['Slayer',1,{STR:8},'Spend a Luck Point to make a melee or unarmed hit a critical hit.'],['Smooth Talker',1,{CHA:6},'Re-roll 1d20 on opposed Barter or Speech tests.'],['Snakeater',1,{END:7},'+2 poison DR.'],['Sniper',1,{PER:8,AGI:6},'Aim with an Accurate two-handed gun and pick the hit location for free.'],['Solar Powered',1,{END:7},'Each hour in sunlight removes 1 radiation damage.'],['Steady Aim',1,{STR:8,AGI:7},'Aiming gives extra re-rolls on your attacks that turn.'],['Strong Back',3,{STR:5},'+25 lbs carry weight per rank.','r'],['Tag!',1,{L:5},'Tag one more skill (+2 ranks).'],['Terrifying Presence',2,{STR:6,CHA:8,L:3},'Re-roll 1d20 when threatening someone with Speech.'],['Toughness',2,{END:6,LCK:6},'+1 physical DR everywhere per rank.']];
+// name: [skill, damage CD, effects, damage type, fire rate, range, qualities, note]
+const W={};
+const wadd=(sk,list)=>list.forEach(([n,dm,ef,ty,fr,rg,q,x])=>W[n]=[sk,dm,ef||'',ty||'Physical',fr??'',rg||'',q||'',x||'']);
+wadd('Small Guns',[['.44 Pistol',6,'Vicious','',1,'C','Close Quarters'],['10mm Pistol',4,'','',2,'C','Close Quarters, Reliable'],['10mm Auto Pistol',3,'Burst','',4,'C','Close Quarters, Inaccurate, Reliable','10mm pistol with an Automatic receiver (core p.100).'],['Flare Gun',3,'','',0,'M','Reliable'],['Assault Rifle',5,'Burst','',2,'M','Two-Handed'],['Combat Rifle',5,'','',2,'M','Two-Handed'],['Gauss Rifle',10,'Piercing 1','',1,'L','Two-Handed'],['Hunting Rifle',6,'Piercing 1','',0,'M','Two-Handed'],['Submachine Gun',3,'Burst','',3,'C','Inaccurate, Two-Handed'],['Combat Shotgun',5,'Spread','',2,'C','Inaccurate, Two-Handed'],['Double-Barrel Shotgun',5,'Spread, Vicious','',0,'C','Inaccurate, Two-Handed'],['Pipe Bolt-Action',5,'Piercing 1','',0,'C','Unreliable'],['Pipe Gun',3,'','',2,'C','Close Quarters, Unreliable'],['Pipe Revolver',4,'','',1,'C','Close Quarters, Unreliable'],['Railway Rifle',10,'Breaking','',0,'M','Debilitating, Two-Handed, Unreliable'],['Syringer',3,'','',0,'M','Two-Handed']]);
+wadd('Energy Weapons',[['Laser Pistol',4,'Piercing 1','Energy',2,'C','Close Quarters'],['Institute Laser',3,'Burst','Energy',3,'C','Close Quarters, Inaccurate'],['Laser Musket',5,'Piercing 1','Energy',0,'M','Two-Handed'],['Plasma Gun',6,'','Physical/Energy',1,'C','Close Quarters'],['Gamma Gun',3,'Piercing 1, Stun','Radiation',1,'M','Blast, Inaccurate']]);
+wadd('Big Guns',[['Fat Man',21,'Breaking, Radioactive, Vicious','',0,'M','Blast, Inaccurate, Two-Handed'],['Flamer',3,'Burst, Persistent, Spread','Energy',4,'C','Debilitating, Inaccurate, Two-Handed'],['Gatling Laser',3,'Burst, Piercing 1','Energy',6,'M','Gatling, Inaccurate, Two-Handed'],['Heavy Incinerator',5,'Burst, Persistent, Spread','Energy',3,'M','Debilitating, Two-Handed'],['Junk Jet',6,'','',1,'M','Two-Handed'],['Minigun',3,'Burst, Spread','',5,'M','Gatling, Inaccurate, Two-Handed'],['Missile Launcher',11,'','',0,'L','Blast, Two-Handed']]);
+wadd('Melee Weapons',[['Sword',4,'Piercing 1','','','','Parry'],['Combat Knife',3,'Piercing 1'],['Machete',3,'Piercing 1'],['Ripper',4,'Vicious'],['Shishkebab',5,'Piercing 1','Energy','','','Parry'],['Switchblade',2,'Piercing 1','','','','Concealed'],['Baseball Bat',4,'','','','','Two-Handed'],['Aluminum Baseball Bat',5,'','','','','Two-Handed'],['Board',4,'','','','','Two-Handed'],['Lead Pipe',3],['Pipe Wrench',3],['Pool Cue',3,'','','','','Two-Handed'],['Rolling Pin',3],['Baton',3],['Sledgehammer',5,'','','','','Two-Handed'],['Super Sledge',6,'Breaking','','','','Two-Handed'],['Tire Iron',3],['Walking Cane',3]]);
+wadd('Unarmed',[['Unarmed Strike',2],['Boxing Glove',3,'Stun'],['Deathclaw Gauntlet',5,'Piercing 1'],['Knuckles',3,'','','','','Concealed'],['Power Fist',4,'Stun']]);
+wadd('Throwing',[['Throwing Knives',3,'Piercing 1','','','C','Concealed, Suppressed, Thrown (C)'],['Tomahawk',4,'Piercing 1','','','C','Suppressed, Thrown (C)'],['Javelin',4,'Piercing 1','','','M','Suppressed, Thrown (M)']]);
+wadd('Explosives',[['Baseball Grenade',5,'','','','M','Blast, Thrown (M)'],['Frag Grenade',6,'','','','M','Blast, Thrown (M)'],['Molotov Cocktail',4,'Persistent','Energy','','M','Blast, Thrown (M)'],['Nuka Grenade',9,'Breaking, Radioactive, Vicious','Energy','','M','Blast, Thrown (M)'],['Plasma Grenade',9,'','Energy','','M','Blast, Thrown (M)'],['Pulse Grenade',6,'Stun','Energy','','M','Blast, Thrown (M)'],['Bottlecap Mine',6,'','','','','Blast, Mine'],['Frag Mine',6,'','','','','Blast, Mine']]);
+const RW={};[['10mm Auto Pistol Arm','10mm Auto Pistol'],['Flamer Arm','Flamer'],['Laser Emitter Arm','Laser Pistol']].forEach(([n,b])=>RW[n]=[...W[b].slice(0,7),'Built-in arm attachment; starts with 20 shots.']);
+RW['Buzz-Saw Arm']=['Melee Weapons',3,'Piercing 1','Physical','','','','Built-in arm attachment.'];RW['Pincer Arm']=['Unarmed',2,'','Physical','','','','Built-in arm attachment.'];
+Object.assign(W,RW);
+const BLADED=['Sword','Combat Knife','Machete','Ripper','Shishkebab','Switchblade','Buzz-Saw Arm'],FIRE=['Flamer','Heavy Incinerator','Molotov Cocktail','Flamer Arm'],SHOTGUN=['Combat Shotgun','Double-Barrel Shotgun'];
+const KITW=[['arm: 10mm auto pistol arm','10mm Auto Pistol Arm'],['arm: buzz-saw','Buzz-Saw Arm'],['arm: flamer','Flamer Arm'],['arm: laser emitter','Laser Emitter Arm'],['arm: pincer','Pincer Arm'],['pipe rifle (pipe gun with long barrel','Skirmisher Pipe Rifle'],['pipe rifle','Pipe Rifle'],['pipe bolt-action','Pipe Bolt-Action'],['10mm auto pistol','10mm Auto Pistol'],['10mm pistol','10mm Pistol'],['.44 pistol','.44 Pistol'],['hunting rifle','Hunting Rifle'],['laser pistol','Laser Pistol'],['pipe gun','Pipe Gun'],['combat knife','Combat Knife'],['machete','Machete'],['switchblade','Switchblade'],['baseball bat','Baseball Bat'],['lead pipe','Lead Pipe'],['pipe wrench','Pipe Wrench'],['pool cue','Pool Cue'],['rolling pin','Rolling Pin'],['baton','Baton'],['tire iron','Tire Iron'],['knuckles','Knuckles'],['molotov','Molotov Cocktail'],['baseball grenade','Baseball Grenade'],['throwing knives','Throwing Knives'],['tomahawk','Tomahawk'],['^board$','Board']];
+const QD={'Accurate':'Aim first, then spend up to 3 AP for +1 CD each (can’t combine with extra ammo).','Blast':'Target a zone (difficulty 2): everyone there takes the damage. A miss still deals half the dice, without effects.','Close Quarters':'No difficulty increase for shooting while an enemy is in reach.','Concealed':'Hard to spot unless you’re holding it.','Debilitating':'Injuries it causes are 1 harder to treat.','Gatling':'Uses ammo 10 shots at a time; each extra burst adds +2 CD.','Inaccurate':'You get no benefit from Aiming.','Mine':'Placed and primed, it goes off on anyone who comes within reach.','Parry':'Spend 1 AP for +1 Defense against a melee attack.','Reliable':'Ignore the first complication with it each fight.','Suppressed':'Unaware enemies don’t notice the shot unless hit or they pass PER + Survival (diff 2).','Thrown (C)':'Thrown with AGI + Throwing, ideal range Close.','Thrown (M)':'Thrown with AGI + Throwing, ideal range Medium.','Two-Handed':'Using it one-handed adds +2 difficulty.','Unreliable':'Complications on 19–20 (one wider).',
+'Burst':'Each Effect can hit one more target near the first (costs 1 extra shot each).','Breaking':'Each Effect strips 1 cover die, or 1 DR at the location hit.','Persistent':'Effects make the damage repeat on following turns.','Radioactive':'Each Effect adds 1 radiation damage.','Spread':'Each Effect adds another hit for half damage to a random location.','Stun':'Any Effect makes the target lose their normal actions next turn.','Vicious':'+1 damage per Effect.','Piercing':'Each Effect ignores X points of the target’s DR.'};
+
+const ARMS=['Pincer','10mm auto pistol arm','Buzz-saw','Flamer','Laser emitter'];
+const PACKS={
+bos:[{n:'Brotherhood Initiate',s:'A recruit training to earn Power Armor.',i:['Brotherhood fatigues and Brotherhood hood','Combat knife',{p:['Laser pistol + fusion cell with 10 + 5 CD shots','10mm pistol + 10 + 5 CD rounds of 10mm ammo']},'Brotherhood holotags']},{n:'Brotherhood Scribe',s:'A researcher who keeps the order’s tech and records.',i:['Brotherhood Field Scribe’s armor and Scribe’s hat','Combat knife',{p:['Laser pistol + fusion cell with 6 + 3 CD shots','10mm pistol + 6 + 3 CD rounds of 10mm ammo']},'Brotherhood holotags']}],
+handy:[{n:'Miss Nanny',s:'Caretaker and housekeeper.',i:['Arm: Pincer','Arm: Flamer',{p:ARMS.map(a=>'Arm: '+a),l:'Third arm'},'Standard plating','Behavioral analysis mod','Hazard detection mod','10 caps']},{n:'Mister Handy',s:'The classic robot butler.',i:['Arm: Pincer','Arm: Flamer','Arm: Buzz-saw','Standard plating','Robot repair kit','Integral boiler mod','10 caps']},{n:'Mister Farmhand',s:'Farm hand and pest control.',i:['Arm: Pincer','Arm: Buzz-saw','Arm: Laser emitter','Standard plating','One bag of fertilizer','2 mutfruit','25 caps']},{n:'Mister Gutsy',s:'Military model: heavily armed and armored.',i:['Arm: 10mm auto pistol arm','Arm: Buzz-saw','Arm: Laser emitter','Mister Gutsy plating','Recon sensors mod','10 caps']},{n:'Nurse Handy',s:'Hospital medic and orderly.',i:[{p:['Arm: Pincer','Arm: Buzz-saw'],l:'First arm'},'Arm: Buzz-saw',{p:ARMS.map(a=>'Arm: '+a),l:'Third arm'},'Standard plating','Stimpak','Diagnosis mod','10 caps']}],
+sm:[{n:'Brute',s:'Survives on brute force and determination.',i:['Raider armor chest piece',{p:['Raider armor: one leg','Raider armor: one arm']},'Pipe rifle + 6 + 3 CD rounds of .38 ammo',{p:['Baseball bat','Machete']},'Personal trinket','5 caps']},{n:'Skirmisher',s:'Knows how to get punchier gear.',i:['Raider armor chest piece',{p:['Raider armor: one leg','Raider armor: one arm']},'Pipe rifle (pipe gun with long barrel and full stock) + 8 + 4 CD rounds of .308 ammo','Board','Personal trinket','5 caps']}],
+vault:[{n:'Vault-Tec Resident',s:'Waited out the war in comfort (more or less).',i:['Vault jumpsuit','Vault-Tec canteen with 1 purified water','Pip-Boy','Switchblade','10mm pistol + 6 + 3 CD rounds of 10mm ammo','2 stimpaks','10 caps']},{n:'Vault-Tec Security',s:'Kept the peace — or raided the weapons locker on the way out.',i:['Vault jumpsuit','Vault-Tec security armor and helmet','Vault-Tec canteen with 1 purified water','Pip-Boy','Baton','10mm pistol + 8 + 4 CD rounds of 10mm ammo','1 stimpak']}],
+waste:[{n:'Mercenary',s:'A hired gun, honest when times allow.',i:['Tough clothing',{p:['Leather armor chest piece','Leather armor arm + leather armor leg']},{p:['Machete','Baseball bat','Tire iron']},{p:['10mm auto pistol','.44 pistol','Hunting rifle','Pipe bolt-action']},'10 + 5 CD rounds of ammo for that gun','Note advertising a 50-cap job nearby','15 caps']},{n:'Raider',s:'Takes what they need.',i:['Harness','Raider armor chest piece + raider armor for one arm',{p:['Lead pipe','Pool cue','Tire iron']},'Pipe gun + 10 + 5 CD rounds of .38 ammo',{p:['1 dose of Jet','1 dose of RadAway']},{p:['Molotov cocktail','Stimpak']},'15 caps']},{n:'Settler',s:'Building something like a home.',i:['Tough clothing',{p:['Switchblade','Pipe wrench','Rolling pin','Knuckles']},'Pipe gun + 6 + 3 CD rounds of .38 ammo','2 rolls on the random food table','Personal trinket','45 caps']},{n:'Trader',s:'Caravan merchant with a pack brahmin.',i:['Tough clothing',{p:['Leather armor chest piece','Leather armor arm + leather armor leg']},'Pipe gun + 8 + 4 CD rounds of .38 ammo','Personal trinket','Wares: 3 rolls each on the ammo, aid and junk loot tables','A pack brahmin','50 caps']},{n:'Wanderer',s:'Scavenger and drifter.',i:['Drifter outfit',{p:['Switchblade','Pipe wrench','Rolling pin','Knuckles']},'Pipe gun + 8 + 4 CD rounds of .38 ammo',{p:['1 dose of Jet','1 dose of RadAway']},'Personal trinket','30 caps']}]};
+const TAGITEMS={'Athletics':'Casual clothing, 1 Buffout','Barter':'2d20 extra caps','Big Guns':'4 + 2 CD shots of flamer fuel','Energy Weapons':'Fusion cell with 6 + 3 CD shots','Explosives':{p:['2 Molotov cocktails','2 Baseball grenades']},'Lockpick':'4 + 2 CD bobby pins','Medicine':'1 first aid kit, 1 stimpak','Melee Weapons':{p:['Machete','Baseball bat']},'Pilot':'Broken car parts (5 common scrap)','Repair':'Multi-tool','Science':'Lab coat, 1 dose of Mentats','Small Guns':'6 + 3 CD extra rounds for a gun you own','Sneak':'1 dose of Calmex','Speech':'Formal hat and formal clothing','Survival':'2 purified water, 1 iguana on a stick','Throwing':{p:['4 + 2 CD Throwing knives','2 + 1 CD Tomahawks']},'Unarmed':'Knuckles'};
+const TRINK=['A gold pocket watch','A garbled holodisk','A brightly coloured bandanna','A silver locket','A medal','A potted plant','Tickets to a pre-war event','A wedding ring','A pre-war party invitation','An engraved flip lighter','Loaded casino dice','An ID card','A cosmetics case','A musical instrument','Broken eyeglasses','A necklace made of junk','Pages of an unfinished story','An overdue library book','A postcard with an address','A pre-war necktie'];
+
+const KEY='fo2d20-creator-v1';
+const blank=()=>({step:0,name:'',concept:'',origin:'',traits:[],gifted:[],d:{STR:0,PER:0,END:0,CHA:0,INT:0,AGI:0,LCK:0},tags:[],buy:{},perks:[],pack:'',picks:{},rolls:{},trinket:'',notes:'',xp:0,lv:[],lu:null});
+let st=blank();
+try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s)st=Object.assign(blank(),s)}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+
+const O=()=>ORIG.find(o=>o.id===st.origin);
+const has=t=>st.origin==='surv'&&st.traits.includes(t);
+const base=k=>5+((O()&&O().mod&&O().mod[k])||0)+(has('gift')&&st.gifted.includes(k)?1:0);
+const amax=k=>(O()&&O().max&&O().max[k])||10;
+const cval=k=>Math.min(amax(k),base(k)+st.d[k]);
+const LV=()=>st.lv.concat(st.lu?[st.lu]:[]);
+const val=k=>Math.min(amax(k),cval(k)+LV().filter(e=>e.it===k).length);
+const spLeft=()=>5-SP.reduce((a,k)=>a+st.d[k],0);
+const tagMax=()=>3+(['bos','vault'].includes(st.origin)?1:0)+(has('edu')?1:0);
+const freeTag=()=>st.origin==='ghoul'?'Survival':'';
+const cTag=s=>st.tags.includes(s)||s===freeTag();
+const isTag=s=>cTag(s)||LV().some(e=>e.tagp===s);
+const crank=s=>Math.min(3,(cTag(s)?2:0)+(st.buy[s]||0));
+const smax=()=>st.origin==='sm'?4:6;
+const lvRanks=s=>LV().reduce((a,e)=>a+(e.skill===s?1:0)+(e.sk2||[]).filter(x=>x===s).length+(e.tagp===s?2:0),0);
+const rank=s=>Math.min(smax(),crank(s)+lvRanks(s));
+const skPts=()=>9+cval('INT');
+const skLeft=()=>skPts()-SK.reduce((a,[s])=>a+(st.buy[s]||0),0);
+const perkMax=()=>1+(has('perk')?1:0);
+const perkRank=n=>st.perks.filter(x=>x===n).length+LV().filter(e=>e.perk===n).length;
+const hasPerk=n=>perkRank(n)>0;
+const robot=()=>!!(O()&&O().robot);
+const level=()=>1+st.lv.length;
+const xpFor=L=>L*(L-1)/2*100;
+const STEP={'Armorer':4,'Adamantium Skeleton':3,'Animal Friend':5,'Aquaboy / Aquagirl':3,'Blacksmith':4,'Blitz':3,'Chem Resistant':4,'Commando':3,'Dodger':6,'Fast Metabolism':3,'Fortune Finder':4,'Gun Fu':5,'Gun Nut':4,'Gunslinger':4,'Healer':5,'Intense Training':2,'Iron Fist':5,'Laser Commander':4,'Lead Belly':4,'Life Giver':5,'Nerd Rage!':5,'Pain Train':5,'Pickpocket':3,'Pyromaniac':4,'Rad Resistance':4,'Refractor':4,'Rifleman':4,'Robotics Expert':4,'Science!':4,'Scrapper':5,'Scrounger':5,'Size Matters':4,'Skilled':3,'Strong Back':2,'Terrifying Presence':5,'Toughness':4};
+// ---------- apparel ----------
+// t: cloth | outfit | head | piece | plating | rarm ; L: body|headbody|head|torso|arm|leg|allbody ; robot L: all|optics|main|arms|thruster
+const IMM=999;
+const AP=[];
+const add=(t,L,list)=>list.forEach(([n,p,e,r,cw,x])=>AP.push({n,t,L,p,e,r:r||0,cw:cw||0,x}));
+add('cloth','body',[['Brotherhood of Steel Uniform',1,1,1],['Casual Clothing',0,0,0],['Harness',0,0,0],['Military Fatigues',0,1,0],['Road Leathers',1,1,0],['Tough Clothing',1,1,0],['Vault Jumpsuit',0,1,2]]);
+add('outfit','body',[['Brotherhood of Steel Fatigues',2,2,2],['Brotherhood Scribe’s Armor',1,2,2],['Drifter Outfit',1,2,0],['Engineer’s Armor',1,1,0],['Formal Clothing',0,0,0],['Heavy Coat',1,1,1],['Hides',1,0,0],['Lab Coat',0,0,0],['Utility Coveralls',2,0,0]]);
+add('outfit','headbody',[['Cage Armor',3,4,0],['Hazmat Suit',0,0,IMM],['Spike Armor',2,2,0]]);
+add('head','head',[['Army Helmet',2,0,0],['Brotherhood of Steel Hood',0,1,0],['Brotherhood Scribe’s Hat',0,2,0],['Casual Hat',0,0,0],['Formal Hat',0,0,0],['Gas Mask',1,0,3],['Hard Hat',2,0,0],['Hood or Cowl',1,0,1],['Sack Hood',0,0,2],['Welder’s Visor',2,2,0],['Vault-Tec Security Helmet',2,0,0]]);
+[['Raider',[[1,1],[2,2],[3,3]]],['Leather',[[1,2],[2,3],[3,4]]],['Metal',[[2,1],[3,2],[4,3]]],['Combat',[[2,2],[3,3],[4,4]]],['Synth',[[2,3],[3,4],[4,5]]]].forEach(([m,g])=>['','Sturdy ','Heavy '].forEach((q,i)=>{const [p,e]=g[i];
+  add('piece','torso',[[q+m+' Chest Piece',p,e]]);add('piece','arm',[[q+m+' Arm',p,e]]);add('piece','leg',[[q+m+' Leg',p,e]]);if(m!=='Raider'&&m!=='Leather')add('head','head',[[q+m+' Helmet',p,e]])}));
+add('piece','allbody',[['Vault-Tec Security Armor',2,0,2]]);
+add('plating','all',[['Standard Plating',2,0,0],['Mister Gutsy Plating',2,2,0,-10]]);
+const RA=[['Factory Armor',1,1,[0,0,0,0]],['Factory Storage Armor',1,1,[null,20,null,null]],['Primal Plate',2,0,[-10,-20,-10,-10]],['Serrated Plate',2,0,[-10,-20,-10,-10]],['Noxious Plate',2,0,[-10,-20,-10,-10]],['Toxic Plate',2,0,[-10,-20,-10,-10]],['Actuated Frame',1,1,[10,20,10,10]],['Voltaic Frame',2,2,[10,20,10,10]],['Hydraulic Frame',3,3,[5,10,5,5]]];
+RA.forEach(([n,p,e,cw])=>['optics','main','arms','thruster'].forEach((L,i)=>{if(cw[i]!==null)AP.push({n:n+' ('+['Optics','Main Body','Arm','Thruster'][i]+')',t:'rarm',L,p,e,r:0,cw:cw[i],x:/Plate/.test(n)&&n!=='Primal Plate'?'Has an extra special effect — see core book p.146.':''})}));
+const APN=n=>AP.find(a=>a.n===n);
+const KITMAP=[['raider armor chest piece',['Raider Chest Piece']],['raider armor: one leg',['Raider Leg']],['raider armor: one arm',['Raider Arm']],['raider armor for one arm',['Raider Arm']],['leather armor chest piece',['Leather Chest Piece']],['leather armor arm + leather armor leg',['Leather Arm','Leather Leg']],['tough clothing',['Tough Clothing']],['harness',['Harness']],['vault jumpsuit',['Vault Jumpsuit']],['brotherhood fatigues',['Brotherhood of Steel Fatigues']],['brotherhood hood',['Brotherhood of Steel Hood']],['field scribe’s armor',['Brotherhood Scribe’s Armor']],['scribe’s hat',['Brotherhood Scribe’s Hat']],['vault-tec security armor',['Vault-Tec Security Armor']],['security armor and helmet',['Vault-Tec Security Helmet']],['drifter outfit',['Drifter Outfit']],['casual clothing',['Casual Clothing']],['formal hat',['Formal Hat']],['formal clothing',['Formal Clothing']],['lab coat',['Lab Coat']],['mister gutsy plating',['Mister Gutsy Plating']],['standard plating',['Standard Plating']]];
+function inv(){
+  const {pack,tag}=itemsFor(),out=[],cnt={};
+  [...pack,...tag].forEach(it=>{const lo=it.toLowerCase();KITMAP.forEach(([k,ns])=>{if(lo.includes(k))ns.forEach(n=>{cnt[n]=(cnt[n]||0)+1;out.push({id:'kit:'+n+'#'+cnt[n],a:APN(n),kit:1})})})});
+  (st.added||[]).forEach(x=>{const a=APN(x.n);if(a)out.push({id:x.id,a})});
+  return out;
+}
+const LOCN=()=>robot()?['Optics','Main body','Arm 1','Arm 2','Arm 3','Thruster']:['Head','Torso','Left arm','Right arm','Left leg','Right leg'];
+// which location indexes an item occupies when worn at slot s
+function occ(a,s){return({body:[1,2,3,4,5],headbody:[0,1,2,3,4,5],head:[0],torso:[1],arm:[s],leg:[s],allbody:[1,2,3,4,5],all:[0,1,2,3,4,5],optics:[0],main:[1],arms:[s],thruster:[5]})[a.L]}
+function slots(a){return a.L==='arm'?[2,3]:a.L==='leg'?[4,5]:a.L==='arms'?[2,3,4]:[null]}
+const isHat=a=>a.t==='head'&&/ Hat$/.test(a.n);
+function wearBlock(a){
+  if(st.gmOK)return'';
+  if(robot()){if(a.t==='plating'||a.t==='rarm')return'';if(isHat(a))return'';return'Mister Handy can’t wear human clothing or armour — only hats, plating and robot armour.'}
+  if(a.t==='plating'||a.t==='rarm')return'Robot armour only fits a Mister Handy.';
+  if(st.origin==='sm'&&!/Raider /.test(a.n))return'Super mutants can only wear raider armour.';
+  return'';
+}
+function worn(){const I=inv();return I.filter(i=>st.eq&&st.eq[i.id]!==undefined).map(i=>({...i,s:st.eq[i.id]}))}
+function equip(id,s){
+  const I=inv(),it=I.find(i=>i.id===id);if(!it)return;const a=it.a,W=worn(),off=[];
+  const b=wearBlock(a);if(b){flash(b);return}
+  const rm=w=>{delete st.eq[w.id];off.push(w.a.n)};
+  if(a.t==='outfit'&&!st.gmOK&&W.some(w=>w.a.t==='piece')){flash('Outfits can’t be worn with armour pieces. Take off your armour first.');return}
+  if(a.t==='piece'&&!st.gmOK&&W.some(w=>w.a.t==='outfit')){flash('You’re wearing an outfit, which can’t be combined with armour. Take it off first.');return}
+  const mine=occ(a,s);
+  W.forEach(w=>{if(w.id===id)return;
+    if((a.t==='cloth'||a.t==='outfit')&&(w.a.t==='cloth'||w.a.t==='outfit'))rm(w);
+    else if(a.t==='head'&&w.a.t==='head')rm(w);
+    else if(a.t==='plating'&&w.a.t==='plating')rm(w);
+    else if((a.t==='piece'&&w.a.t==='piece')||(a.t==='rarm'&&w.a.t==='rarm')){if(occ(w.a,w.s).some(i=>mine.includes(i)))rm(w)}});
+  st.eq[id]=s;flash(off.length?'Took off '+off.join(', ')+' to make room.':'');
+}
+let flashMsg='';function flash(m){flashMsg=m}
+function syncKit(){st.eq=st.eq||{};st.seen=st.seen||{};inv().filter(i=>i.kit&&!st.seen[i.id]).forEach(i=>{st.seen[i.id]=1;const W=worn();const a=i.a;if(wearBlock(a))return;
+  const clash=W.some(w=>((a.t==='cloth'||a.t==='outfit')&&(w.a.t==='cloth'||w.a.t==='outfit'))||(a.t==='head'&&w.a.t==='head')||(a.t==='piece'&&w.a.t==='outfit')||(a.t==='outfit'&&w.a.t==='piece')||(a.t==='piece'&&w.a.t==='piece'&&occ(w.a,w.s).some(x=>occ(a,slots(a)[0]).includes(x))));
+  if(!clash)st.eq[i.id]=slots(a)[0]});
+  const ids=new Set(inv().map(i=>i.id));for(const k in st.eq)if(!ids.has(k))delete st.eq[k];}
+function drTable(){
+  const D=d(),loc=[0,1,2,3,4,5].map(()=>({p:0,e:0,r:0}));
+  const W=worn();
+  if(robot()){W.filter(w=>w.a.t==='plating').forEach(w=>loc.forEach(x=>{x.p+=w.a.p;x.e+=w.a.e}));W.filter(w=>w.a.t==='rarm').forEach(w=>occ(w.a,w.s).forEach(i=>{loc[i].p+=w.a.p;loc[i].e+=w.a.e}))}
+  else W.forEach(w=>{if(isHat(w.a)&&robot())return;occ(w.a,w.s).forEach(i=>{const x=loc[i];x.p=Math.max(x.p,w.a.p);x.e=Math.max(x.e,w.a.e);x.r=Math.max(x.r,w.a.r)})});
+  return LOCN().map((n,i)=>({n,p:loc[i].p+D.phys,e:loc[i].e+D.energy,r:D.rad==='Immune'||loc[i].r>=IMM?'Immune':loc[i].r+D.rad}));
+}
+const drs=a=>`${a.t==='rarm'?'+':''}${a.p} / ${a.t==='rarm'?'+':''}${a.e} / ${a.r>=IMM?'Immune':a.r}`;
+const covers=(a,s)=>a.t==='rarm'||a.L==='arm'||a.L==='leg'||a.L==='arms'?(s!=null?LOCN()[s]:{arm:'an arm',leg:'a leg',arms:'an arm'}[a.L]||LOCN()[occ(a,null)[0]]):({body:'arms, legs, torso',headbody:'head, arms, legs, torso',head:'head',torso:'torso',allbody:'arms, legs, torso',all:'everything'})[a.L];
+function gearRoom(){
+  if(!O())return'';
+  const I=inv(),W=worn(),T=drTable(),typ={cloth:'Clothing',outfit:'Outfit',head:'Headgear',piece:'Armour piece',plating:'Plating',rarm:'Robot armour'};
+  const opts=AP.filter(a=>st.gmOK||!wearBlock(a));
+  const grp=['cloth','outfit','head','piece','plating','rarm'].map(t=>{const o=opts.filter(a=>a.t===t);return o.length?`<optgroup label="${typ[t]}">${o.map(a=>`<option value="${esc(a.n)}">${esc(a.n)} — ${drs(a)}</option>`).join('')}</optgroup>`:''}).join('');
+  const rules=robot()?'Mister Handy: one plating covers every location; robot armour adds on top, one piece per location. Human clothing and armour don’t fit — hats can be worn for looks only.'
+   :st.origin==='sm'?'Super mutants can only wear raider armour: one piece per location (torso, each arm, each leg) plus a head piece.'
+   :'Wear one set of clothing <i>or</i> one outfit, one headgear item, and one armour piece per location (torso, each arm, each leg). Armour goes over clothing and the highest DR at each location counts. Outfits can’t be worn with armour.';
+  const row=i=>{const a=i.a,on=st.eq[i.id]!==undefined,bl=wearBlock(a),sl=slots(a);
+    const eqb=on?`<button class="tagbtn" data-uneq="${esc(i.id)}">Take off</button>`:bl?`<span class="tn">${esc(bl)}</span>`:sl.map(x=>`<button class="tagbtn" data-eq="${esc(i.id)}" data-sl="${x??''}">${x==null?'Equip':'Equip '+LOCN()[x].toLowerCase()}</button>`).join(' ');
+    return `<tr><td><b>${esc(a.n)}</b>${on?' <span class="pill gold">worn'+(st.eq[i.id]!=null&&sl[0]!=null?' · '+LOCN()[st.eq[i.id]]:'')+'</span>':''}<br><span class="tn">${typ[a.t]} · ${covers(a,on?st.eq[i.id]:null)}${a.cw?` · carry ${a.cw>0?'+':''}${a.cw} lb`:''}${a.x?' · '+esc(a.x):''}${isHat(a)&&robot()?' · looks only':''}</span></td><td><span class="tn">DR </span>${drs(a)}</td><td>${eqb}${i.kit?'':` <button class="tagbtn" data-rmap="${esc(i.id)}" aria-label="Remove ${esc(a.n)}">Remove</button>`}</td></tr>`};
+  return `<div class="card" style="margin:18px 0 12px" id="armour"><h3>Armour & clothing</h3>
+  <p class="tn">${rules} Perks like Toughness add their DR on top of whatever you wear. No trait lets you stack two pieces on one location.</p>
+  ${flashMsg?`<p class="note" role="status">${esc(flashMsg)}</p>`:''}
+  <div class="scroll"><table class="inv"><tr><th>Item</th><th>DR phys / energy / rad</th><th></th></tr>${I.map(row).join('')||'<tr><td colspan="3">No apparel yet.</td></tr>'}</table></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0"><select id="apsel" aria-label="Armour to add" style="flex:1 1 240px">${grp}</select><button class="btn" id="apadd">Add</button></div>
+  <label style="display:flex;gap:8px;align-items:center;font-size:14px;margin-bottom:10px"><input type="checkbox" id="gmok" ${st.gmOK?'checked':''} style="width:22px;height:22px"> My GM allows breaking these wearing rules</label>
+  <h3 style="font-size:20px;margin-top:6px">Damage resistance now</h3>
+  <div class="scroll"><table><tr><th>Location</th><th>Physical</th><th>Energy</th><th>Radiation</th></tr>${T.map(r=>`<tr><td>${r.n}</td><td><b>${r.p}</b></td><td><b>${r.e}</b></td><td><b>${r.r}</b></td></tr>`).join('')}</table></div>
+  <p class="tn">DR is subtracted from damage of that type before it reaches your HP.</p></div>`;
+}
+function d(){
+  const S=Object.fromEntries(SP.map(k=>[k,val(k)])),str=S.STR;
+  let melee=str>=11?3:str>=9?2:str>=7?1:0; if(has('heavy'))melee++;
+  let carry=robot()?150:150+str*(has('small')?5:10); carry+=25*perkRank('Strong Back');if(robot()&&st.eq)worn().forEach(w=>carry+=w.a.cw||0);
+  const imm=st.origin==='ghoul'||st.origin==='sm'||robot();
+  const hpUp=LV().filter(e=>e.hp).length;
+  return{S,hp:S.END+S.LCK+hpUp+perkRank('Life Giver')*S.END,def:S.AGI>=9?2:1,init:S.PER+S.AGI,melee,carry,luck:S.LCK-(has('gift')?1:0),
+    phys:perkRank('Toughness'),energy:perkRank('Refractor'),rad:imm?'Immune':perkRank('Rad Resistance'),poison:(st.origin==='sm'||robot())?'Immune':(hasPerk('Snakeater')?2:0)};
+}
+// what stops perk p being taken at level lvl (own = ranks already held)
+function perkMiss(p,lvl,own){
+  const [n,ranks,r,,f,ex]=p,D=d().S,m=[];
+  if(own>=ranks)return['already at max rank'];
+  const need=(r.L||1)+(STEP[n]||0)*own; if(lvl<need)m.push('Level '+need);
+  for(const k in r)if(k!=='L'&&D[k]<r[k])m.push(k+' '+r[k]);
+  if(f==='r'&&robot())m.push('not a robot');
+  if(n==='Strong Back'&&robot())m.push('not for Mister Handy');
+  if(ex&&hasPerk(ex))m.push('not with '+ex);
+  return m;
+}
+const reqOk=(r,f,p)=>perkMiss(p,1,0);
+// ---------- errata notes ----------
+const ERR={
+gunnut:['April 2021','Gun Nut has 4 ranks, not 3 as first printed.'],
+science:['April 2022','Science! has 4 ranks, not 3 as first printed.'],
+armorer:['April 2021','Added: each time you take Armorer, its level requirement goes up by 4.'],
+quickhands:['April 2022','Spending 2 AP on a ranged attack raises Fire Rate by +2, rather than doubling it.'],
+vaultkid:['Q2 2024','Reworded: END tests against disease are 1 easier, to a minimum difficulty of 0.'],
+nohead:['April 2021','There is no raider armour head piece in the armour tables, so it can’t be chosen. The head option has been removed.'],
+skirm:['September 2022','The Skirmisher’s weapon is now a pipe rifle (pipe gun with long barrel and full stock mods) with 8 + 4 CD rounds of .308. A pipe gun normally fires .38, so check with your GM which ammo it uses.'],
+fullstock:['September 2022','Every “Standard Stock” on Small Guns weapons became “Full Stock”.'],
+hunting:['September 2022','The “Tuned” receiver listed for the hunting rifle should read Hair Trigger.'],
+smg:['September 2022','The “Rapid” receiver should read Hair Trigger, and the Armor Piercing receiver and Short Barrel were removed.'],
+stub:['September 2022','The Stub Barrel listed for this weapon was removed.'],
+gauss:['April 2021 / September 2022','Two capacitor mods were added: Full Capacitors and Capacitor Boosting Coil. A Shielded Barrel was also added to the mod table, but its stats aren’t in the errata log, so it isn’t offered here.'],
+mags:['April 2021','Magazine mods (Large, Quick-Eject, Large Quick-Eject) were added to the Small Guns mod table, but their effects aren’t in the errata log, so they aren’t offered here.'],
+flamer:['April 2022','All flamer mods need Gun Nut 1, except Huge Tank and Vaporization Nozzle, which need Gun Nut 2.'],
+sledge:['September 2022','The sledgehammer gains the Two-Handed quality.'],
+barbed:['Q2 2024','The Barbed mod gives only Piercing 1 (no extra damage).'],
+enstock:['September 2022','The energy weapon Full Stock also gives the Two-Handed quality.']};
+const PERR={'Gun Nut':'gunnut','Science!':'science','Armorer':'armorer','Quick Hands':'quickhands'};
+const WERR={'Hunting Rifle':['hunting','mags','fullstock'],'Submachine Gun':['smg','mags'],'Pipe Bolt-Action':['fullstock','stub'],'Pipe Gun':['fullstock'],'Pipe Revolver':['fullstock'],'Syringer':['stub'],'Gauss Rifle':['gauss'],'Flamer':['flamer'],'Sledgehammer':['sledge'],'Walking Cane':['barbed'],'Laser Musket':['enstock'],'10mm Pistol':['mags'],'Assault Rifle':['mags'],'Combat Rifle':['mags'],'Combat Shotgun':['mags']};
+const ib=(k,id)=>{const key=k+'|'+(id||'');return ERR[k]?`<span class="info" role="button" tabindex="0" data-info="${esc(key)}" aria-label="Errata: why this differs from the first printing" aria-expanded="${!!(st.info||{})[key]}" title="Changed by official errata — tap for details">i</span>`:''};
+const it=(k,id)=>{const key=k+'|'+(id||'');return ERR[k]&&(st.info||{})[key]?`<span class="errnote"><b>Errata, ${ERR[k][0]}:</b> ${esc(ERR[k][1])}</span>`:''};
+const ibs=(ks,id)=>(ks||[]).map(k=>ib(k,id)).join('');const its=(ks,id)=>(ks||[]).map(k=>it(k,id)).join('');
+// ---------- render ----------
+function bar(){
+  const D=d(), items=[['Max HP',D.hp,'END + LCK'],['Defense',D.def,'How hard you are to hit'],['Initiative',D.init,'PER + AGI'],['Carry',D.carry+' lb','150 + STR × 10'],['Melee bonus',D.melee?'+'+D.melee+' CD':'—','From STR 7+'],['Luck Points',D.luck,'Spend on re-rolls']];
+  $('#bar').innerHTML=items.map(([l,v,t])=>`<div class="stat" title="${esc(t)}"><b>${esc(v)}</b><span>${l}</span></div>`).join('');
+}
+function steps(){
+  $('#steps').innerHTML=STEPS.map((s,i)=>`<button data-go="${i}" class="${i===st.step?'on':''} ${i<st.step?'done':''}">${i+1}. ${s}</button>`).join('');
+  document.querySelectorAll('.step').forEach(e=>e.classList.toggle('on',+e.dataset.s===st.step));
+  $('#back').disabled=st.step===0; $('#next').textContent=st.step===6?'Start over':st.step===5?'Level up':'Next';$('#next').className=st.step===6?'btn ghost':'btn gold';
+  $('#msg').textContent=problems(st.step)[0]||'';
+}
+function origins(){
+  $('#origins').innerHTML=ORIG.map(o=>`<button class="card ${st.origin===o.id?'on':''}" data-o="${o.id}" aria-pressed="${st.origin===o.id}">
+  <h3>${o.n}${o.id==='vault'?ib('vaultkid'):''}</h3><p class="short">${o.s}</p><span class="pill gold">Trait: ${o.trait}</span>${o.id==='vault'?it('vaultkid'):''}
+  <ul>${o.good.map(g=>`<li class="plus">${g}</li>`).join('')}${o.bad.map(g=>`<li class="minus">${g}</li>`).join('')}</ul></button>`).join('');
+  if(st.origin!=='surv'){$('#survivor').innerHTML='';return}
+  $('#survivor').innerHTML=`<h2 style="margin-top:22px;font-size:28px">Survivor traits <span class="pill ${st.traits.length===2?'gold':''}">${st.traits.length}/2 chosen</span></h2>
+  <p class="lede">Pick two. Each has an upside (green) and a catch (red).</p><div class="grid">${TRAITS.map(t=>`<button class="card ${st.traits.includes(t.id)?'on':''}" data-t="${t.id}" aria-pressed="${st.traits.includes(t.id)}"><h3>${t.n}</h3><ul><li class="plus">${t.g}</li>${t.b!=='—'?`<li class="minus">${t.b}</li>`:''}</ul></button>`).join('')}</div>`;
+}
+function special(){
+  const L=spLeft();
+  $('#spc').innerHTML=`Points left <b>${L}</b>`; $('#spc').classList.toggle('over',L<0);
+  $('#gifted').innerHTML=has('gift')?`<div class="note"><b>Gifted:</b> pick two attributes to get a free +1. ${SP.map(k=>`<button class="tagbtn" style="${st.gifted.includes(k)?'background:var(--gold);color:#1b2a44':''}" data-g="${k}">${k}</button>`).join(' ')}</div>`:'';
+  $('#special').innerHTML=(st.lv.length?'<p class="note" style="grid-column:1/-1">These are your level 1 values. Attribute gains from levelling up are in step 7.</p>':'')+SP.map(k=>{const v=cval(k),b=base(k),mx=amax(k);const sk=SK.filter(s=>s[1]===k).map(s=>s[0]);
+  return `<div class="card attr"><div><h3>${ATTR[k][0]} <span class="pill">${k}</span>${mx!==10?`<span class="pill red">max ${mx}</span>`:''}</h3><p>${ATTR[k][1]}</p></div>
+  <div class="stepper"><button data-a="${k}" data-v="-1" ${v<=b-1?'disabled':''} aria-label="Lower ${ATTR[k][0]}">−</button><output>${v}</output><button data-a="${k}" data-v="1" ${(v>=mx||L<=0)?'disabled':''} aria-label="Raise ${ATTR[k][0]}">+</button></div>
+  <p class="uses">${sk.length?'Skills: '+sk.join(', ')+'. ':''}${ATTR[k][2]}</p></div>`}).join('');
+}
+function skills(){
+  const tl=tagMax(),tc=st.tags.length,L=skLeft();
+  $('#tgc').innerHTML=`Tags <b>${tc}/${tl}</b>`; $('#skc').innerHTML=`Skill points left <b>${L}</b>`; $('#skc').classList.toggle('over',L<0);
+  let n=[];
+  if(st.origin==='ghoul')n.push('<b>Ghoul:</b> Survival is tagged for free and doesn’t use one of your tags.');
+  if(st.origin==='bos')n.push('<b>Brotherhood:</b> you get 4 tags, and at least one must be Energy Weapons, Science or Repair.');
+  if(st.origin==='vault')n.push('<b>Vault Dweller:</b> you get a 4th tag of your choice.');
+  if(has('edu'))n.push('<b>Educated:</b> +1 tag.');
+  if(robot())n.push('<b>Mister Handy:</b> without a pincer arm you can’t use Lockpick, Repair or Throwing. Melee and Unarmed are rarely useful unless you take a buzz-saw or pincer.');
+  n.push('Not sure? Pick the skills your character would use every day: one way to fight, one way to talk or sneak, one practical skill.');
+  $('#tagnote').innerHTML=`<div class="note">${n.join('<br>')}</div>`;
+  $('#skills').innerHTML=(st.lv.length?'<p class="note" style="grid-column:1/-1">These are your level 1 ranks. Ranks gained by levelling up are in step 7.</p>':'')+SK.map(([s,a,t])=>{const tg=cTag(s),r=crank(s),free=s===freeTag(),b=st.buy[s]||0;
+  return `<div class="skill ${tg?'tag':''}"><div><h3>${s} <span class="pill">${a}</span></h3><span class="tn">Target number <b>${cval(a)+r}</b> (${a} ${cval(a)} + rank ${r})${tg?` · double success on ${r} or less`:''}</span></div>
+  <div class="stepper"><button data-k="${s}" data-v="-1" ${b<=0?'disabled':''} aria-label="Lower ${s}">−</button><output>${r}</output><button data-k="${s}" data-v="1" ${(r>=3||L<=0)?'disabled':''} aria-label="Raise ${s}">+</button></div>
+  <p class="d">${t}</p><div><button class="tagbtn" data-tag="${s}" ${free?'disabled':''} aria-pressed="${tg}">${free?'Tagged (free)':tg?'Tagged ✓':'Tag this skill'}</button></div></div>`}).join('');
+}
+function perks(){
+  const q=($('#pkq').value||'').toLowerCase(),all=$('#pkall').checked;
+  $('#pkc').innerHTML=`Perks <b>${st.perks.length}/${perkMax()}</b>`;
+  const list=PERKS.map(p=>{let m=perkMiss(p,1,0);if(p[5]&&st.perks.includes(p[5]))m=m.filter(x=>x!=='not with '+p[5]).concat(['not with '+p[5]]);return{p,m}})
+   .filter(({p,m})=>(all||!m.length||st.perks.includes(p[0]))&&(!q||(p[0]+p[3]).toLowerCase().includes(q)));
+  $('#perks').innerHTML=list.map(({p,m})=>{const on=st.perks.includes(p[0]);const req=Object.entries(p[2]).map(([k,v])=>k==='L'?'Level '+v:k+' '+v).join(', ')||'None';
+  return `<button class="card perk ${on?'on':''} ${m.length&&!on?'locked':''}" data-p="${esc(p[0])}" ${m.length&&!on?'aria-disabled="true"':''} aria-pressed="${on}"><h3>${esc(p[0])}${PERR[p[0]]?ib(PERR[p[0]],'c'):''}</h3><span>${esc(p[3])}</span>${PERR[p[0]]?it(PERR[p[0]],'c'):''}
+  <span class="req">Needs: ${req}${p[1]>1?` · up to ${p[1]} ranks over time`:''}</span>${m.length?`<span class="pill red">Missing: ${m.join(', ')}</span>`:''}</button>`}).join('')||'<p>No perks match.</p>';
+}
+function pickHTML(key,opts,label){return `<select data-pick="${key}" aria-label="${esc(label||'Choose')}">${opts.map(o=>`<option ${st.picks[key]===o?'selected':''}>${esc(o)}</option>`).join('')}</select>`}
+function itemsFor(){
+  const P=(PACKS[O()?.pack]||[]).find(p=>p.n===st.pack); if(!P)return{pack:[],tag:[]};
+  const res=(arr,pre)=>arr.map((it,i)=>{if(typeof it==='string')return it;const k=pre+i;if(!st.picks[k]||!it.p.includes(st.picks[k]))st.picks[k]=it.p[0];return st.picks[k]});
+  const pack=res(P.i,P.n+':');
+  const tag=[...st.tags,freeTag()].filter(Boolean).map(s=>{const t=TAGITEMS[s];if(typeof t==='string')return t;const k='tag:'+s;if(!st.picks[k]||!t.p.includes(st.picks[k]))st.picks[k]=t.p[0];return st.picks[k]});
+  return{pack,tag,P};
+}
+const CDV=[1,2,0,0,1,1],rCD=n=>{let t=0;for(let i=0;i<n;i++)t+=CDV[Math.floor(Math.random()*6)];return t},d20=()=>1+Math.floor(Math.random()*20);
+function rolled(s){
+  return s.replace(/(\d+) \+ (\d+) CD/g,(m,a,b)=>st.rolls[s]!==undefined?`${+a+st.rolls[s]}`:m).replace(/^2d20 extra caps$/,m=>st.rolls[s]!==undefined?`${st.rolls[s]} extra caps (2d20)`:m);
+}
+function rollAll(){
+  const{pack,tag}=itemsFor();[...pack,...tag].forEach(s=>{const m=s.match(/(\d+) \+ (\d+) CD/);if(m)st.rolls[s]=rCD(+m[2]);if(s==='2d20 extra caps')st.rolls[s]=d20()+d20()});
+  if(needsTrinket()&&!st.trinket)st.trinket=TRINK[d20()-1];
+}
+const needsTrinket=()=>itemsFor().pack.includes('Personal trinket');
+function gear(){
+  const o=O(); if(!o){$('#packs').innerHTML='<p>Choose an origin first.</p>';$('#packitems').innerHTML='';return}
+  const list=PACKS[o.pack];
+  $('#packs').innerHTML=list.map(p=>`<button class="card ${st.pack===p.n?'on':''}" data-pk="${esc(p.n)}" aria-pressed="${st.pack===p.n}"><h3>${p.n}${o.pack==='sm'?ib('nohead','pk'+p.n):''}${p.n==='Skirmisher'?ib('skirm','pk'):''}</h3><p class="short">${p.s}</p>${o.pack==='sm'?it('nohead','pk'+p.n):''}${p.n==='Skirmisher'?it('skirm','pk'):''}<ul>${p.i.map(x=>`<li>${esc(typeof x==='string'?x:x.p.join(' or '))}</li>`).join('')}</ul></button>`).join('');
+  const{pack,P}=itemsFor(); if(!P){$('#packitems').innerHTML='';return}
+  const li=(arr,pre)=>arr.map((it,i)=>typeof it==='string'?`<li>${esc(rolled(it))}</li>`:`<li>${esc(it.l||'Choose')}: ${pickHTML(pre+i,it.p,it.l)}</li>`).join('');
+  const tagL=[...st.tags,freeTag()].filter(Boolean).map(s=>{const t=TAGITEMS[s];return `<li><b>${s}:</b> ${typeof t==='string'?esc(rolled(t)):pickHTML('tag:'+s,t.p,s+' item')}</li>`}).join('');
+  const noP=robot()&&!pack.includes('Arm: Pincer');
+  $('#packitems').innerHTML=`<div class="row2" style="margin-top:18px"><div class="card"><h3>Your ${esc(P.n)} kit</h3><ul class="items">${li(P.i,P.n+':')}</ul></div>
+  <div class="card"><h3>From your tag skills</h3><ul class="items">${tagL||'<li>Tag some skills in step 3 to get extra kit.</li>'}</ul></div></div>
+  ${noP?'<div class="note"><b>No pincer arm:</b> you can’t make unarmed attacks, handle objects, or use Lockpick, Repair or Throwing.</div>':''}
+  ${robot()?'<div class="note">Each weapon arm comes with 20 shots of ammo. Arm weapon stats: 10mm auto pistol (core book p.95), flamer (p.106), laser emitter (p.101); the buzz-saw hits for 3 CD Piercing 1, the pincer for 2 CD.</div>':''}
+  ${gearRoom()}
+  ${weaponRoom()}
+  <div class="tools"><button class="btn" id="roll">Roll the dice</button><span class="tn">Settles every “+ CD” amount${needsTrinket()?' and rolls a trinket':''}.</span></div>
+  ${needsTrinket()?`<label class="f" for="trk">Personal trinket — once per quest, a quiet moment with it restores 1 Luck Point</label><div style="display:flex;gap:8px"><input type="text" id="trk" value="${esc(st.trinket)}" placeholder="Describe it, or roll"><button class="btn ghost" id="trroll">Roll d20</button></div>`:''}`;
+}
+// ---------- weapon mods ----------
+// e: d dmg delta, set dmg, fr, rg (range steps), add[], rem[], ty, ammo, shots, bay [cd,eff], shred, note
+const MODS={};const md=(cat,list)=>list.forEach(([n,p,e,k])=>MODS[cat+':'+n]={n,p,e,k:k||''});
+md('sg',[['Hardened','Hardened',{d:1}],['Powerful','Powerful',{d:2},'Gun Nut 1'],['Advanced','Advanced',{d:3,fr:1},'Gun Nut 2'],['Calibrated','Calibrated',{add:['Vicious']}],['Automatic','Auto',{d:-1,fr:2,add:['Burst','Inaccurate']},'Gun Nut 1'],['Hair Trigger','Hair Trigger',{fr:1},'Gun Nut 2'],['.38 Receiver','.38',{set:4,ammo:'.38'},'Gun Nut 4'],['.308 Receiver','.308',{set:7,ammo:'.308'},'Gun Nut 4'],['.45 Receiver','.45',{set:4,fr:1,ammo:'.45'},'Gun Nut 2'],['.50 Receiver','.50',{set:8,add:['Vicious'],ammo:'.50'},'Gun Nut 4'],['Automatic Piston','Automatic',{fr:2,rg:-1},'Gun Nut 2'],
+['Snubnose Barrel','Snub-nosed',{add:['Inaccurate']}],['Bull Barrel','Bull Barrel',{add:['Reliable']},'Gun Nut 3'],['Long Barrel','Long',{rg:1},'Gun Nut 1'],['Ported Barrel','Ported',{rg:1,fr:1},'Gun Nut 4'],['Vented Barrel','Vented',{rg:1,fr:1,add:['Reliable']},'Gun Nut 4'],['Sawed-off Barrel','Sawed Off',{rem:['Two-Handed'],add:['Close Quarters']}],['Finned Barrel','Finned',{d:1,rg:1},'Gun Nut 2'],
+['Comfort Grip','Comfort',{rem:['Inaccurate']}],['Sharpshooter’s Grip','Sharpshooter’s',{rem:['Inaccurate'],add:['Piercing']},'Gun Nut 1'],
+['Full Stock','',{add:['Two-Handed'],rem:['Inaccurate']}],['Marksman’s Stock','Marksman’s',{add:['Two-Handed','Accurate'],rem:['Inaccurate']},'Gun Nut 2'],['Recoil-Compensating Stock','Recoil Compensated',{add:['Two-Handed'],rem:['Inaccurate'],fr:1},'Gun Nut 3'],
+['Reflex Sight','Tactical',{note:'May re-roll the hit location die.'}],['Short Scope','Scoped',{add:['Accurate']}],['Long Scope','Scoped',{add:['Accurate'],rg:1},'Science! 2'],['Short Night Vision Scope','Night Vision',{add:['Accurate','Night Vision']},'Science! 2'],['Long Night Vision Scope','Night Vision',{add:['Accurate','Night Vision'],rg:1},'Science! 3'],['Recon Scope','Recon',{add:['Accurate','Recon']},'Science! 3'],
+['Full Capacitors','High Capacity',{add:['Vicious']},'Gun Nut 3, Science! 2'],['Capacitor Boosting Coil','Maximum Capacity',{d:1,add:['Vicious']},'Gun Nut 4, Science! 3'],
+['Bayonet','Bayoneted',{bay:[4,'Piercing 1']}],['Compensator','Compensated',{rem:['Inaccurate']},'Gun Nut 1'],['Muzzle Brake','Muzzled',{rem:['Inaccurate'],fr:1},'Gun Nut 1'],['Suppressor','Suppressed',{add:['Suppressed']},'Gun Nut 2']]);
+md('en',[['Beta Wave Tuner','Incendiary',{add:['Persistent']}],['Boosted Capacitor','Boosted',{d:1,fr:-1}],['Photon Exciter','Excited',{add:['Vicious']},'Science! 1'],['Photon Agitator','Agitated',{d:1,add:['Vicious']},'Science! 2'],
+['Bracketed Short Barrel','',{note:'Lets the weapon take a Muzzle mod.'}],['Long Barrel','Long',{rem:['Close Quarters'],rg:1}],['Splitter','Scattergun',{d:-1,add:['Spread','Inaccurate']}],['Automatic Barrel','Automatic',{d:-1,rem:['Close Quarters'],rg:1,fr:1},'Science! 1'],['Bracketed Long Barrel','',{rem:['Close Quarters'],rg:1,note:'Lets the weapon take a Muzzle mod.'},'Science! 1'],['Improved Barrel','Improved',{d:1},'Science! 1'],['Sniper Barrel','Sniper',{d:2,rem:['Close Quarters'],rg:1,fr:-1},'Science! 1'],['Flamer Barrel','Thrower',{d:-2,fr:2,add:['Burst','Spread','Inaccurate'],rg:-1},'Science! 2'],
+['Sharpshooter’s Grip','Sharpshooter’s',{rem:['Inaccurate'],add:['Piercing']},'Gun Nut 1'],
+['Standard Stock','',{add:['Two-Handed'],rem:['Inaccurate','Close Quarters']}],['Full Stock','',{add:['Piercing','Two-Handed'],rem:['Close Quarters']}],['Marksman’s Stock','Marksman’s',{add:['Two-Handed','Accurate'],rem:['Inaccurate','Close Quarters']},'Gun Nut 2'],['Recoil-Compensating Stock','Recoil Compensated',{add:['Two-Handed'],rem:['Inaccurate','Close Quarters'],fr:1},'Gun Nut 3'],
+['Reflex Sight','Tactical',{note:'May re-roll the hit location die.'}],['Short Scope','Scoped',{add:['Accurate']}],['Long Scope','Scoped',{add:['Accurate'],rg:1},'Science! 2'],['Short Night Vision Scope','Night Vision',{add:['Accurate','Night Vision']},'Science! 2'],['Long Night Vision Scope','Night Vision',{add:['Accurate','Night Vision'],rg:1},'Science! 3'],['Recon Scope','Recon',{add:['Accurate','Recon']},'Science! 3'],
+['Beam Splitter','Scattered',{d:-1,add:['Spread','Inaccurate'],fr:-1,rg:-1},'Science! 1'],['Beam Focuser','Focused',{rg:1},'Science! 1'],['Gyro-Compensating Lens','Targeting',{fr:1,rem:['Inaccurate']},'Science! 1'],
+['Three-Crank Capacitor','Three-crank',{d:1,shots:3}],['Four-Crank Capacitor','Four-crank',{d:2,shots:4},'Science! 1'],['Five-Crank Capacitor','Five-crank',{d:3,shots:5},'Science! 2'],['Six-Crank Capacitor','Six-crank',{d:4,shots:6},'Science! 3'],
+['Deep Dish','Long',{d:1,rg:1},'Science! 4'],['Electric Signal Carrier Antennae','Electrified',{set:7,ty:'Energy',add:['Radioactive']},'Science! 3'],['Signal Repeater','Automatic',{fr:2,add:['Burst'],rem:['Blast']},'Science! 4']]);
+md('fl',[['Napalm','Napalmer',{d:1},'Gun Nut 1'],['Long Barrel','Long',{rem:['Inaccurate']},'Gun Nut 1'],['Large Tank','High Capacity',{fr:1},'Gun Nut 1'],['Huge Tank','Max. Capacity',{fr:2},'Gun Nut 2'],['Compression Nozzle','Compressed',{d:1},'Gun Nut 1'],['Vaporization Nozzle','Vaporizing',{d:1,add:['Vicious']},'Gun Nut 2']]);
+md('gl',[['Photon Exciter','Excited',{add:['Vicious']},'Science! 3'],['Beta Wave Tuner','Incendiary',{add:['Persistent']}],['Boosted Capacitor','Boosted',{d:1}],['Photon Agitator','Agitated',{d:1,add:['Vicious']},'Science! 3'],['Charging Barrels','Charging',{d:4,fr:-3,rg:1},'Science! 4'],['Reflex Sight','Tactical',{rem:['Inaccurate']},'Science! 4'],['Beam Focuser','Focused',{add:['Piercing'],rg:1}]]);
+md('jj',[['Long Barrel','Long',{rg:1},'Gun Nut 1'],['Recoil Compensating Stock','Recoil Compensated',{fr:1}],['Gunner Sight','Tactical',{note:'May re-roll the hit location die.'}],['Electrification Module','Electrified',{add:['Vicious'],ty:'Energy'},'Gun Nut 2, Science! 1'],['Ignition Module','Flaming',{add:['Persistent']},'Gun Nut 3, Science! 1']]);
+md('mg',[['Accelerated Barrel','High-Speed',{d:1,fr:1,rg:-1},'Gun Nut 3'],['Tri-Barrel','High-Powered',{d:2,fr:-2},'Gun Nut 4'],['Gunner Sight','Tactical',{rem:['Inaccurate']}],['Shredder','Shredding',{shred:1},'Gun Nut 2']]);
+md('ml',[['Triple Barrel','Triple Barrel',{fr:1},'Gun Nut 2'],['Quad Barrel','Quad Barrel',{fr:2},'Gun Nut 3'],['Scope','Scoped',{add:['Accurate']},'Gun Nut 2'],['Night Vision Scope','Night-vision',{add:['Accurate','Night Vision']},'Gun Nut 4, Science! 1'],['Targeting Computer','Targeting',{note:'Aimed-at targets get no benefit from cover, and the Aim bonus carries to later turns this scene.'},'Gun Nut 2, Science! 2'],['Bayonet','Bayoneted',{bay:[4,'Piercing 1']}],['Stabilizer','Muzzled',{add:['Piercing']},'Gun Nut 2']]);
+// melee & unarmed (one mod each)
+const mm=(w,list)=>md('m_'+w,list);
+mm('Sword',[['Serrated Blade','Serrated',{add:['Persistent']},'Blacksmith 2'],['Electrified Blade','Electrified',{d:1,ty:'Energy'},'Blacksmith 2, Science! 1'],['Electrified Serrated Blade','Electrified Serrated',{d:1,ty:'Energy',add:['Persistent']},'Blacksmith 3, Science! 1'],['Stun Pack','Stunning',{d:2,ty:'Energy',add:['Stun']},'Blacksmith 3, Science! 1']]);
+mm('Combat Knife',[['Serrated Blade','Serrated',{d:1,add:['Persistent']},'Blacksmith 1'],['Stealth Blade','Stealth',{d:1,add:['Persistent'],note:'+2 CD on sneak attacks.'},'Blacksmith 2']]);
+mm('Machete',[['Serrated Blade','Serrated',{d:2,add:['Persistent']},'Blacksmith 2']]);
+mm('Ripper',[['Curved Blade','Curved',{d:1,note:'On a hit, spend 2 AP to disarm the target.'}],['Extended Blade','Extended',{d:1,add:['Persistent']},'Blacksmith 3']]);
+mm('Shishkebab',[['Extra Flame Jets','Searing',{d:1,add:['Persistent']},'Blacksmith 3']]);
+mm('Switchblade',[['Serrated Blade','Serrated',{d:1,add:['Persistent']},'Blacksmith 1']]);
+const BAT=[['Barbed','Barbed',{add:['Piercing']}],['Spiked','Spiked',{d:1,add:['Piercing']}],['Sharp','Sharp',{d:1,add:['Persistent']}],['Chain-Wrapped','Chain-Wrapped',{d:2},'Blacksmith 1'],['Bladed','Bladed',{d:2,add:['Persistent']},'Blacksmith 2']];
+mm('Baseball Bat',BAT);mm('Aluminum Baseball Bat',BAT.map(([a,b,c,k])=>[a,b,c,k?k:'Blacksmith 1']));
+mm('Board',[['Spiked','Spiked',{d:1,add:['Piercing']}],['Puncturing','Puncturing',{d:2},'Blacksmith 1'],['Bladed','Bladed',{d:2,add:['Persistent']},'Blacksmith 1']]);
+mm('Lead Pipe',[['Spiked','Spiked',{d:1,add:['Piercing']}],['Heavy','Heavy',{d:2},'Blacksmith 2']]);
+mm('Pipe Wrench',[['Hooked','Hooked',{d:1,note:'On a hit, spend 2 AP to disarm the target.'}],['Heavy','Weighted',{d:2},'Blacksmith 1'],['Puncturing','Puncturing',{d:2,add:['Piercing']},'Blacksmith 1'],['Extra Heavy','Heavy',{d:3},'Blacksmith 2']]);
+mm('Pool Cue',[['Barbed','Barbed',{d:1,add:['Piercing']}],['Sharp','Sharp',{d:1,add:['Persistent']}]]);
+mm('Rolling Pin',[['Spiked','Barbed',{d:1,add:['Piercing']}],['Sharp','Sharp',{d:1,add:['Persistent']}]]);
+mm('Baton',[['Electrified','Shock',{d:2,ty:'Energy'},'Blacksmith 2, Science! 1'],['Stun Pack','Stun',{d:3,add:['Stun'],ty:'Energy'},'Blacksmith 2, Science! 1']]);
+mm('Sledgehammer',[['Puncturing','Puncturing',{d:1,add:['Piercing']},'Blacksmith 2'],['Heavy','Heavy',{d:2},'Blacksmith 2']]);
+mm('Super Sledge',[['Heating Coil','Heated',{d:1,ty:'Energy'},'Blacksmith 2'],['Stun Pack','Stunning',{d:2,add:['Stun'],ty:'Energy'},'Blacksmith 3, Science! 1']]);
+mm('Tire Iron',[['Bladed','Bladed',{d:1,add:['Persistent']},'Blacksmith 2']]);
+mm('Walking Cane',[['Barbed','Barbed',{add:['Piercing']}],['Spiked','Spiked',{d:1,add:['Piercing']}]]);
+mm('Boxing Glove',[['Spiked','Spiked',{add:['Piercing']}],['Puncturing','Puncturing',{d:1,add:['Piercing']},'Blacksmith 1'],['Lead Lining','Lead-lined',{d:2},'Blacksmith 1']]);
+mm('Deathclaw Gauntlet',[['Extra Claw','Large',{d:1,note:'On a hit, spend 2 AP to disarm the target.'}]]);
+mm('Power Fist',[['Puncturing','Puncturing',{d:2,add:['Piercing']},'Blacksmith 2'],['Heating Coil','Heated',{d:2,ty:'Energy'},'Blacksmith 3']]);
+mm('Knuckles',[['Sharp','Sharp',{add:['Persistent']}],['Spiked','Spiked',{add:['Piercing']}],['Puncturing','Puncturing',{d:1,add:['Piercing']},'Blacksmith 1'],['Bladed','Bladed',{d:1,add:['Persistent']},'Blacksmith 1']]);
+const SIGHTS=['Reflex Sight','Short Scope','Long Scope','Short Night Vision Scope','Long Night Vision Scope','Recon Scope'];
+const R6=['Calibrated','Hardened','Automatic','Hair Trigger','Powerful','Advanced'],ST3=['Full Stock','Marksman’s Stock','Recoil-Compensating Stock'],PST=['Full Stock','Marksman’s Stock','Recoil-Compensating Stock'],M4=['Bayonet','Compensator','Muzzle Brake','Suppressor'];
+const CAP=['Photon Exciter','Beta Wave Tuner','Boosted Capacitor','Photon Agitator'],EMZ=['Beam Splitter','Beam Focuser','Gyro-Compensating Lens'];
+const WM={
+'.44 Pistol':['sg',{Receiver:['Hardened','Powerful','Advanced'],Barrel:['Snubnose Barrel','Bull Barrel'],Grip:['Comfort Grip'],Sights:['Short Scope','Reflex Sight','Recon Scope']}],
+'10mm Pistol':['sg',{Receiver:R6,Barrel:['Long Barrel','Ported Barrel'],Grip:['Comfort Grip','Sharpshooter’s Grip'],Sights:['Reflex Sight','Recon Scope'],Muzzle:['Compensator','Suppressor']}],
+'Assault Rifle':['sg',{Receiver:R6,Barrel:['Long Barrel','Ported Barrel','Vented Barrel'],Stock:ST3,Sights:SIGHTS,Muzzle:['Compensator','Suppressor']}],
+'Combat Rifle':['sg',{Receiver:[...R6,'.38 Receiver','.308 Receiver'],Barrel:['Long Barrel','Ported Barrel','Vented Barrel'],Stock:ST3,Sights:SIGHTS,Muzzle:['Bayonet','Compensator','Suppressor']}],
+'Gauss Rifle':['sg',{Stock:['Recoil-Compensating Stock'],Capacitors:['Full Capacitors','Capacitor Boosting Coil'],Sights:SIGHTS,Muzzle:['Suppressor']}],
+'Hunting Rifle':['sg',{Receiver:['Hair Trigger','Calibrated','Hardened','Powerful','.38 Receiver','.50 Receiver'],Barrel:['Long Barrel','Ported Barrel','Vented Barrel'],Stock:['Full Stock','Marksman’s Stock'],Sights:SIGHTS,Muzzle:['Bayonet','Suppressor']}],
+'Submachine Gun':['sg',{Receiver:['Hardened','Hair Trigger','Powerful'],Stock:['Full Stock','Recoil-Compensating Stock'],Sights:['Reflex Sight'],Muzzle:['Compensator','Muzzle Brake','Suppressor']}],
+'Combat Shotgun':['sg',{Receiver:R6,Barrel:['Long Barrel','Ported Barrel'],Stock:ST3,Sights:SIGHTS,Muzzle:M4}],
+'Double-Barrel Shotgun':['sg',{Receiver:['Hardened','Hair Trigger','Powerful','Advanced'],Barrel:['Long Barrel','Sawed-off Barrel'],Stock:['Full Stock'],Sights:['Reflex Sight'],Muzzle:['Muzzle Brake']}],
+'Pipe Bolt-Action':['sg',{Receiver:['Calibrated','Hardened','Powerful','.38 Receiver','.50 Receiver'],Barrel:['Long Barrel','Ported Barrel','Finned Barrel'],Grip:['Sharpshooter’s Grip'],Stock:PST,Sights:SIGHTS,Muzzle:M4}],
+'Pipe Gun':['sg',{Receiver:['Calibrated','Hardened','Automatic','Hair Trigger','Powerful','.45 Receiver'],Barrel:['Long Barrel','Ported Barrel','Finned Barrel'],Grip:['Sharpshooter’s Grip'],Stock:PST,Sights:SIGHTS,Muzzle:M4}],
+'Pipe Revolver':['sg',{Receiver:['Calibrated','Hardened','Powerful','.38 Receiver','.308 Receiver'],Barrel:['Long Barrel','Ported Barrel','Finned Barrel'],Grip:['Sharpshooter’s Grip'],Stock:PST,Sights:SIGHTS,Muzzle:M4}],
+'Railway Rifle':['sg',{Receiver:['Automatic Piston'],Barrel:['Long Barrel'],Stock:['Recoil-Compensating Stock'],Sights:SIGHTS,Muzzle:['Bayonet']}],
+'Syringer':['sg',{Barrel:['Long Barrel'],Stock:['Marksman’s Stock','Recoil-Compensating Stock'],Sights:SIGHTS}],
+'Laser Pistol':['en',{Capacitor:CAP,Barrel:['Long Barrel','Automatic Barrel','Sniper Barrel','Improved Barrel'],Grip:['Sharpshooter’s Grip'],Stock:['Standard Stock','Marksman’s Stock','Recoil-Compensating Stock'],Sights:SIGHTS,Muzzle:EMZ}],
+'Institute Laser':['en',{Capacitor:CAP,Barrel:['Long Barrel','Automatic Barrel','Improved Barrel'],Stock:['Standard Stock'],Sights:SIGHTS,Muzzle:EMZ}],
+'Laser Musket':['en',{Capacitor:['Three-Crank Capacitor','Four-Crank Capacitor','Five-Crank Capacitor','Six-Crank Capacitor'],Barrel:['Long Barrel','Bracketed Short Barrel','Bracketed Long Barrel'],Stock:['Full Stock'],Sights:SIGHTS,Muzzle:EMZ}],
+'Plasma Gun':['en',{Capacitor:CAP,Barrel:['Splitter','Automatic Barrel','Sniper Barrel','Flamer Barrel','Improved Barrel'],Stock:['Standard Stock','Marksman’s Stock','Recoil-Compensating Stock'],Sights:SIGHTS}],
+'Gamma Gun':['en',{Dish:['Deep Dish'],Muzzle:['Electric Signal Carrier Antennae','Signal Repeater']}],
+'Flamer':['fl',{Fuel:['Napalm'],Barrel:['Long Barrel'],Tank:['Large Tank','Huge Tank'],Nozzle:['Compression Nozzle','Vaporization Nozzle']}],
+'Gatling Laser':['gl',{Capacitor:['Photon Exciter','Beta Wave Tuner','Boosted Capacitor','Photon Agitator'],Barrel:['Charging Barrels'],Sight:['Reflex Sight'],Nozzle:['Beam Focuser']}],
+'Junk Jet':['jj',{Barrel:['Long Barrel'],Stock:['Recoil Compensating Stock'],Sight:['Gunner Sight'],Muzzle:['Electrification Module','Ignition Module']}],
+'Minigun':['mg',{Barrel:['Accelerated Barrel','Tri-Barrel'],Sight:['Gunner Sight'],Muzzle:['Shredder']}],
+'Missile Launcher':['ml',{Barrel:['Triple Barrel','Quad Barrel'],Sight:['Scope','Night Vision Scope','Targeting Computer'],Muzzle:['Bayonet','Stabilizer']}]};
+['Sword','Combat Knife','Machete','Ripper','Shishkebab','Switchblade','Baseball Bat','Aluminum Baseball Bat','Board','Lead Pipe','Pipe Wrench','Pool Cue','Rolling Pin','Baton','Sledgehammer','Super Sledge','Tire Iron','Walking Cane','Boxing Glove','Deathclaw Gauntlet','Knuckles','Power Fist'].forEach(w=>WM[w]=['m_'+w,{Mod:Object.keys(MODS).filter(k=>k.startsWith('m_'+w+':')).map(k=>MODS[k].n)}]);
+const VAR={'10mm Auto Pistol':['10mm Pistol',{Receiver:'Automatic'}],'Pipe Rifle':['Pipe Gun',{Stock:'Full Stock'}],'Skirmisher Pipe Rifle':['Pipe Gun',{Barrel:'Long Barrel',Stock:'Full Stock'},'Errata (Sept 2022): pipe gun with long barrel and full stock mods. The errata lists .308 ammo for it, but a pipe gun fires .38 unless it has a .308-type receiver; ask your GM which applies.']};
+// ---------- ammo ----------
+const AMMO={'.44 Pistol':'.44 Magnum','10mm Pistol':'10mm','Flare Gun':'Flare','Assault Rifle':'5.56mm','Combat Rifle':'.45','Gauss Rifle':'2mm EC','Hunting Rifle':'.308','Submachine Gun':'.45','Combat Shotgun':'Shotgun Shell','Double-Barrel Shotgun':'Shotgun Shell','Pipe Bolt-Action':'.308','Pipe Gun':'.38','Pipe Revolver':'.45','Railway Rifle':'Railway Spike','Syringer':'Syringer Ammo','Laser Pistol':'Fusion Cell','Institute Laser':'Fusion Cell','Laser Musket':'Fusion Cell','Plasma Gun':'Plasma Cartridge','Gamma Gun':'Gamma Round','Fat Man':'Mini-Nuke','Flamer':'Flamer Fuel','Gatling Laser':'Fusion Core','Heavy Incinerator':'Flamer Fuel','Junk Jet':'Junk (anything carried)','Minigun':'5mm','Missile Launcher':'Missile'};
+
+function winv(){
+  const {pack,tag}=itemsFor(),out=[],cnt={};
+  [...pack,...tag].forEach(it=>{const lo=it.toLowerCase();const hit=KITW.find(([k])=>k.startsWith('^')?new RegExp(k).test(lo):lo.includes(k));if(!hit)return;const lab=hit[1];cnt[lab]=(cnt[lab]||0)+1;const v=VAR[lab];
+    out.push({id:'kit:'+lab+'#'+cnt[lab],n:v?v[0]:lab,label:lab,pre:v?v[1]:null,vnote:v&&v[2]||'',kit:1,src:it})});
+  if(!robot())out.unshift({id:'base:unarmed',n:'Unarmed Strike',label:'Unarmed Strike',kit:1});
+  (st.wadd||[]).forEach(x=>{if(W[x.n])out.push({id:x.id,n:x.n,label:x.n})});
+  return out;
+}
+function wsync(){st.weq=st.weq||{};st.wseen=st.wseen||{};st.wmods=st.wmods||{};const I=winv();
+  I.filter(i=>i.kit&&!st.wseen[i.id]).forEach(i=>{st.wseen[i.id]=1;st.weq[i.id]=true;if(i.pre)st.wmods[i.id]=Object.assign({},i.pre)});
+  const ids=new Set(I.map(i=>i.id));for(const k in st.weq)if(!ids.has(k))delete st.weq[k];for(const k in st.wmods)if(!ids.has(k))delete st.wmods[k]}
+const RG=['C','M','L','X'];
+const EFF=['Burst','Breaking','Persistent','Piercing','Radioactive','Spread','Stun','Vicious'];
+function applyMods(n,mods){
+  const [sk,base,ef0,ty0,fr0,rg0,q0,note]=W[n],wm=WM[n],cat=wm&&wm[0];
+  let dmg=base,fr=fr0,rg=rg0,ty=ty0,ammo=AMMO[n]||null,shots=n==='Laser Musket'?2:1,bay=null,shred=false;const notes=[],used=[],perks=[];
+  const eff={},q=new Set(q0?q0.split(', '):[]);(ef0?ef0.split(', '):[]).forEach(e=>{const m=e.match(/Piercing (\d)/);if(m)eff.Piercing=+m[1];else eff[e]=1});
+  const addQ=x=>{if(EFF.includes(x)){if(x==='Piercing')eff.Piercing=(eff.Piercing||0)+1;else eff[x]=1;return}
+    if(x==='Accurate'&&q.has('Inaccurate')){q.delete('Inaccurate');return}if(x==='Inaccurate'&&q.has('Accurate')){q.delete('Accurate');return}q.add(x)};
+  const slotsOrder=wm?Object.keys(wm[1]):[];
+  slotsOrder.forEach(sl=>{const mn=mods&&mods[sl];if(!mn)return;const M=MODS[cat+':'+mn];if(!M)return;const e=M.e;used.push({sl,M});if(M.k)perks.push(M.k);
+    if(e.set!=null)dmg=e.set;if(e.d)dmg+=e.d;if(e.fr&&fr!=='')fr=Math.max(0,+fr+e.fr);if(e.rg&&rg)rg=RG[Math.max(0,Math.min(3,RG.indexOf(rg)+e.rg))];
+    (e.rem||[]).forEach(x=>{q.delete(x);delete eff[x]});(e.add||[]).forEach(addQ);if(e.ty)ty=e.ty;if(e.ammo)ammo=e.ammo;if(e.shots)shots=e.shots;if(e.bay)bay=e.bay;if(e.shred)shred=true;if(e.note)notes.push(mn+': '+e.note)});
+  if(note)notes.push(note);
+  const pre=used.map(u=>u.M.p).filter(Boolean);let name=n;
+  if(used.some(u=>u.sl==='Stock')){if(/ Gun$/.test(n))name=n.replace(/ Gun$/,' Rifle');else if(/Pistol$/.test(n))name=n.replace(/Pistol$/,'Rifle');else if(n==='Pipe Bolt-Action'||n==='Pipe Revolver')name=n+' Rifle'}
+  return{sk,dmg,fr,rg,ty,ammo,shots,bay,shred,eff,q:[...q],notes,used,perks,name:[...new Set(pre)].join(' ')+(pre.length?' ':'')+name};
+}
+function ammoOf(i){const n=i.n;if(RW[n])return n.replace(/ Arm$/,'')+' arm ammo';const sk=W[n][0];if(sk==='Throwing'||sk==='Explosives')return n;if(sk==='Melee Weapons'||sk==='Unarmed')return null;return applyMods(n,st.wmods[i.id]).ammo}
+function wcalc(i){
+  const n=i.n,A=applyMods(n,st.wmods&&st.wmods[i.id]),{sk,ty,fr,rg}=A,a=SK.find(x=>x[0]===sk)[1],D=d(),r=rank(sk),tag=isTag(sk);
+  const q=A.q,th=q.includes('Two-Handed'),melee=sk==='Melee Weapons'||sk==='Unarmed',ranged=!melee,heavy=sk==='Big Guns';
+  const parts=[[W[n][1],'base']];if(A.dmg!==W[n][1])parts.push([A.dmg-W[n][1],'mods']);
+  const eff=Object.assign({},A.eff),gained=[];
+  const addE=(e,why)=>{if(e==='Piercing'){eff.Piercing=(eff.Piercing||0)+1}else if(!eff[e])eff[e]=1;else return;gained.push(e==='Piercing'?'+Piercing 1 ('+why+')':e+' ('+why+')')};
+  const pr=x=>perkRank(x);
+  if(melee&&D.melee)parts.push([D.melee,has('heavy')?'STR + Heavy Handed':'STR bonus']);
+  if(pr('Commando')&&ranged&&!heavy&&+fr>=3)parts.push([pr('Commando'),'Commando']);
+  if(pr('Gunslinger')&&ranged&&!th&&fr!==''&&+fr<=2&&['Small Guns','Energy Weapons'].includes(sk))parts.push([pr('Gunslinger'),'Gunslinger']);
+  if(pr('Rifleman')&&ranged&&th&&!heavy&&fr!==''&&+fr<=2&&['Small Guns','Energy Weapons'].includes(sk)){parts.push([pr('Rifleman'),'Rifleman']);if(pr('Rifleman')>1)addE('Piercing','Rifleman 2')}
+  if(pr('Laser Commander')&&sk==='Energy Weapons')parts.push([pr('Laser Commander'),'Laser Commander']);
+  if(pr('Size Matters')&&heavy)parts.push([pr('Size Matters'),'Size Matters']);
+  if(pr('Pyromaniac')&&(FIRE.includes(n)||/Flamer Barrel|Napalm|Ignition/.test(JSON.stringify(st.wmods[i.id]||{}))))parts.push([pr('Pyromaniac'),'Pyromaniac']);
+  if(pr('Iron Fist')&&sk==='Unarmed'){parts.push([1,'Iron Fist']);if(pr('Iron Fist')>1)addE('Vicious','Iron Fist 2')}
+  if(hasPerk('Big Leagues')&&sk==='Melee Weapons'&&th)addE('Vicious','Big Leagues');
+  if(hasPerk('Piercing Strike')&&(sk==='Unarmed'||BLADED.includes(n)))addE('Piercing','Piercing Strike');
+  if(hasPerk('Shotgun Surgeon')&&SHOTGUN.includes(n))addE('Piercing','Shotgun Surgeon');
+  if(hasPerk('Demolition Expert')&&q.includes('Blast'))addE('Vicious','Demolition Expert');
+  const total=parts.reduce((x,[v])=>x+v,0);
+  const sit=[];const P=(p,t)=>hasPerk(p)&&sit.push(p+': '+t);
+  if(melee){P('Ninja','+2 CD on sneak attacks');P('Blitz','re-roll 1d20 if you moved into reach this turn');P('Slayer','spend 1 Luck to make a hit a critical');P('Adrenalin Rush','count STR as 10 while hurt');if(sk==='Unarmed')P('Paralyzing Palm','aimed strikes gain Stun')}
+  if(ranged){P('Center Mass','torso shots at no penalty, re-roll 1d20');P('Awareness','Aim at a close target: next attack +Piercing 1');P('Concentrated Fire','re-roll up to 3 CD when spending extra ammo');P('Gun Fu','spend AP + ammo to hit extra targets');P('Quick Hands','2 AP for +2 Fire Rate');if(q.includes('Suppressed'))P('Mister Sandman','+2 CD on sneak attacks');if(th&&q.includes('Accurate'))P('Sniper','Aim to pick hit location free');if(q.some(x=>/Thrown/.test(x)))P('Heave Ho!','1 AP for one more range step')}
+  P('Steady Aim','Aim for extra re-rolls');P('Finesse','once per fight re-roll all damage dice');P('Better Criticals','spend 1 Luck to make a hit a critical');P('Nerd Rage!','+'+pr('Nerd Rage!')+' CD below ¼ HP');P('Black Widow / Lady Killer','+1 CD vs your chosen gender');P('Entomologist','+Piercing 1 vs insects');P('Hunter','Vicious vs mutated animals');
+  if(ty==='Radiation'||eff.Radioactive)P('Nuclear Physicist','+1 rad damage per Effect');
+  if(has('fast')&&ranged)sit.push('Fast Shot: a second ranged attack costs 1 AP, but you can’t Aim');
+  let comp=20;if(q.includes('Unreliable'))comp--;if(has('heavy')&&melee)comp--;
+  const effs=Object.keys(eff).map(k=>k==='Piercing'?'Piercing '+eff.Piercing:k);
+  // gun bash / bayonet
+  let bash=null;const gun=['Small Guns','Energy Weapons','Big Guns'].includes(sk)&&!RW[n];
+  if(gun){const btn=rank('Melee Weapons')+val('STR'),bc=19+(has('heavy')?0:1);
+    if(A.bay)bash={n:'Bayonet',tn:btn,dmg:A.bay[0]+D.melee,eff:['Piercing 1'],comp:bc};
+    else if(A.shred)bash={n:'Shredder',tn:btn,dmg:(+fr||0)+D.melee,eff:[],comp:bc};
+    else bash={n:'Gun bash',tn:btn,dmg:(th?3:2)+D.melee,eff:['Stun'].concat(hasPerk('Basher')?['Vicious']:[]),comp:bc};
+    bash.parts=(bash.n==='Gun bash'?(th?'3 two-handed':'2 one-handed'):bash.n==='Shredder'?fr+' (fire rate)':'4 bayonet')+(D.melee?' +'+D.melee+' STR':'')}
+  const gat=q.includes('Gatling');
+  return{n,name:i.label&&VAR[i.label]&&!(st.wmods[i.id]&&Object.keys(st.wmods[i.id]).length>Object.keys(VAR[i.label][1]).length)?i.label:A.name,sk,a,av:val(a),r,tn:val(a)+r,tag,crit:tag&&r>0?r:1,comp,parts,total,effs,gained,ty,fr,rg,q,note:A.notes.join(' '),sit,ranged,melee,bash,A,gat,ammo:ammoOf(i),shots:A.shots,perks:A.perks};
+}
+// ---- ammo
+function amtOf(s){const m=s.match(/(\d+) \+ (\d+) CD/);if(m)return{n:+m[1]+(st.rolls[s]??0),unrolled:st.rolls[s]===undefined};const c=s.match(/^(\d+) /);return{n:c?+c[1]:1,unrolled:false}}
+function ammoStart(){
+  const {pack,tag}=itemsFor(),I=winv(),out={},un={};
+  const put=(t,s)=>{if(!t)return;const a=amtOf(s);out[t]=(out[t]||0)+a.n;if(a.unrolled)un[t]=1};
+  const firstGun=sk=>{const g=I.find(i=>W[i.n]&&W[i.n][0]===sk&&st.weq[i.id]);return g?ammoOf(g):null};
+  [...pack,...tag].forEach(s=>{const lo=s.toLowerCase();
+    if(/fusion cell/.test(lo))put('Fusion Cell',s);
+    else if(/rounds of ammo for that gun/.test(lo)){const g=I.find(i=>i.kit&&W[i.n]&&W[i.n][0]==='Small Guns');put(g?ammoOf(g):'Gun ammo',s)}
+    else if(/extra rounds for a gun/.test(lo))put(firstGun('Small Guns')||'Small Guns ammo',s);
+    else if(/rounds of (\S+) ammo/.test(lo))put(lo.match(/rounds of (\S+) ammo/)[1],s);
+    else if(/flamer fuel/.test(lo))put('Flamer Fuel',s);
+    else{const hit=KITW.find(([k])=>!k.startsWith('^')&&lo.includes(k));if(hit&&W[hit[1]]&&['Throwing','Explosives'].includes(W[hit[1]][0]))put(hit[1],s)}});
+  I.filter(i=>RW[i.n]&&ammoOf(i)).forEach(i=>{out[ammoOf(i)]=(out[ammoOf(i)]||0)+20});
+  return{start:out,un};
+}
+function ammoCount(t){const s=ammoStart().start[t]||0;return Math.max(0,s+((st.ammoAdj||{})[t]||0))}
+function ammoTypes(){const s=ammoStart().start,t=new Set(Object.keys(s));winv().filter(i=>st.weq[i.id]).forEach(i=>{const a=ammoOf(i);if(a)t.add(a)});Object.keys(st.ammoAdj||{}).forEach(k=>t.add(k));return[...t]}
+function setAmmo(t,v){st.ammoAdj=st.ammoAdj||{};st.ammoAdj[t]=Math.max(0,v)-(ammoStart().start[t]||0)}
+
+const modSum=e=>{const o=[];if(e.set!=null)o.push('damage becomes '+e.set+' CD');if(e.d)o.push((e.d>0?'+':'')+e.d+' CD');if(e.fr)o.push((e.fr>0?'+':'')+e.fr+' Fire Rate');if(e.rg)o.push((e.rg>0?'+':'')+e.rg+' range');(e.add||[]).forEach(x=>o.push('gain '+(x==='Piercing'?'Piercing 1':x)));(e.rem||[]).forEach(x=>o.push('remove '+x));if(e.ty)o.push(e.ty+' damage');if(e.ammo)o.push(e.ammo+' ammo');if(e.shots)o.push(e.shots+' shots per attack');if(e.bay)o.push('bayonet: '+e.bay[0]+' CD melee');if(e.shred)o.push('melee damage = Fire Rate');if(e.note&&!o.length)o.push(e.note.replace(/\.$/,''));return o.join(', ')};
+let wmsg={};
+const tipQ=x=>{const k=/^Piercing/.test(x)?'Piercing':x;return QD[k]?` title="${esc(QD[k])}"`:''};
+function weaponRoom(){
+  if(!O())return'';wsync();const I=winv(),manual=!!st.ammoManual;
+  const groups=['Small Guns','Energy Weapons','Big Guns','Melee Weapons','Unarmed','Throwing','Explosives'].map(g=>`<optgroup label="${g}">${Object.keys(W).filter(n=>W[n][0]===g&&!RW[n]&&n!=='Unarmed Strike'&&!VAR[n]).map(n=>`<option>${esc(n)}</option>`).join('')}</optgroup>`).join('');
+  const card=i=>{const c=wcalc(i),on=!!st.weq[i.id],wm=WM[i.n],mods=st.wmods[i.id]||{},nm=Object.values(mods).filter(Boolean).length;
+    const perkNeed=c.perks.flatMap(p=>p.split(', ')).filter(p=>{const m=p.match(/^(.*) (\d)$/);return m&&perkRank(m[1])<+m[2]});
+    const modUI=wm?`<details class="mods" ${st.wopen===i.id?'open':''} data-wo="${esc(i.id)}"><summary>Mods (${nm} fitted)</summary>
+      ${Object.entries(wm[1]).map(([sl,list])=>`<label class="f" style="margin-top:6px">${sl}</label><select data-wmod="${esc(i.id)}" data-slot="${sl}"><option value="">— none —</option>${list.filter(m=>MODS[wm[0]+':'+m]).map(m=>{const M=MODS[wm[0]+':'+m];return `<option value="${esc(m)}" ${mods[sl]===m?'selected':''}>${esc(m)} — ${esc(modSum(M.e))}${M.k?' · needs '+esc(M.k)+' to fit':''}</option>`}).join('')}</select>`).join('')}
+      ${i.n==='Pipe Bolt-Action'?'<p class="tn">A pipe bolt-action can’t have both a grip and a stock.</p>':''}${i.n==='Laser Musket'?'<p class="tn">The muzzle slot needs a bracketed barrel.</p>':''}
+      ${perkNeed.length?`<p class="tn">To fit these mods yourself you’d need ${esc([...new Set(perkNeed)].join(', '))}. Finding or buying a weapon that already has them is fine.</p>`:''}</details>`:'';
+    let ammoUI='';
+    if(c.ammo&&c.ranged){const left=ammoCount(c.ammo),ext=Math.min(+(st.wext||{})[i.id]||0,+c.fr||0),per=c.gat?10:c.shots,cost=per*(1+ext),thrown=['Throwing','Explosives'].includes(c.sk);
+      ammoUI=`<div class="ammo"><span><b>${esc(c.ammo)}</b>: ${left} left${c.gat?' (10 per burst)':c.shots>1?' ('+c.shots+' per attack)':''}</span>
+      ${!thrown&&+c.fr>0?`<span class="stepper"><button data-wx="${esc(i.id)}" data-v="-1" ${ext<=0?'disabled':''} aria-label="Fewer extra shots">−</button><span class="tn">+${ext} extra = <b>${c.total+ext*(c.gat?2:1)} CD</b></span><button data-wx="${esc(i.id)}" data-v="1" ${ext>=+c.fr?'disabled':''} aria-label="More extra shots">+</button></span>`:''}
+      ${manual?'':`<button class="btn" style="min-height:40px" data-fire="${esc(i.id)}" ${left<cost?'disabled':''}>${thrown?'Throw':'Fire'} (uses ${cost})</button>`}</div>${wmsg[i.id]?`<p class="tn" role="status">${esc(wmsg[i.id])}</p>`:''}`}
+    const b=c.bash;
+    return `<div class="wcard ${on?'on':''}"><label class="wtop"><input type="checkbox" data-weq="${esc(i.id)}" ${on?'checked':''}><span><b>${esc(c.name)}</b>${ibs((WERR[i.n]||[]).concat(i.label==='Skirmisher Pipe Rifle'?['skirm']:[]),i.id)} <span class="pill">${c.sk}</span>${on?'<span class="pill gold">equipped</span>':''}</span></label>${its((WERR[i.n]||[]).concat(i.label==='Skirmisher Pipe Rifle'?['skirm']:[]),i.id)}
+    <div class="wrow"><div><span class="tn">To hit</span><b class="big">TN ${c.tn}</b><span class="tn">${c.a} ${c.av} + ${c.sk} ${c.r}${c.tag?' · tagged':''}</span><span class="tn">Crit on ${c.crit===1?'1':'1–'+c.crit} · complication on ${c.comp===20?'20':c.comp+'–20'}</span></div>
+    <div><span class="tn">Damage</span><b class="big">${c.total} CD</b><span class="tn">${c.parts.map(([v,w])=>(w==='base'?'':(v<0?'':'+'))+v+(w==='base'?' base':' '+esc(w))).join(' ')}</span><span class="tn">${esc(c.ty)}${c.fr!==''?' · Fire Rate '+c.fr:''}${c.rg?' · range '+c.rg:''}</span></div></div>
+    <div>${c.effs.map(e=>`<span class="pill gold"${tipQ(e)}>${esc(e)}</span>`).join('')}${c.q.map(x=>`<span class="pill"${tipQ(x)}>${esc(x)}</span>`).join('')}</div>
+    ${ammoUI}
+    ${b?`<div class="bash"><b>${b.n}</b> <span class="tn">(Melee Weapons)</span> · TN <b>${b.tn}</b> · <b>${b.dmg} CD</b> <span class="tn">${esc(b.parts)}</span> ${b.eff.map(e=>`<span class="pill gold"${tipQ(e)}>${e}</span>`).join('')} <span class="tn">· STR ${val('STR')} + Melee ${rank('Melee Weapons')}${b.comp<20?' · complication on 19–20':''}</span></div>`:''}
+    ${modUI}
+    ${c.gained.length?`<p class="tn">From your perks: ${esc(c.gained.join(', '))}</p>`:''}
+    ${[...c.effs,...c.q].some(x=>QD[/^Piercing/.test(x)?'Piercing':x])?`<details class="tn"><summary>What these mean</summary><ul>${[...new Set([...c.effs,...c.q])].map(x=>{const k=/^Piercing/.test(x)?'Piercing':x;return QD[k]?`<li><b>${esc(x)}</b>: ${esc(QD[k])}</li>`:''}).join('')}</ul></details>`:''}
+    ${c.sit.length?`<p class="tn"><b>Situational:</b> ${esc(c.sit.join(' · '))}</p>`:''}
+    ${c.note||i.vnote?`<p class="tn">${esc([i.vnote,c.note].filter(Boolean).join(' '))}</p>`:''}
+    ${i.kit?'':`<button class="tagbtn" data-wrm="${esc(i.id)}">Remove</button>`}</div>`};
+  const types=ammoTypes(),un=ammoStart().un;
+  return `<div class="card" style="margin:12px 0" id="weapons"><h3>Weapons</h3>
+  <p class="tn">Tick the weapons you carry ready to use. To hit is the target number for 2d20: each die at or under it is a success, and you usually need as many successes as the target’s Defense (1 or 2), plus 1 for each range step away from the weapon’s ideal range. Damage already includes your Strength, traits, perks and mods. Any gun can also be swung as a club — that’s the gun bash line.</p>
+  <div class="wlist">${I.map(card).join('')}</div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><select id="wsel" aria-label="Weapon to add" style="flex:1 1 240px">${groups}</select><button class="btn" id="wgo">Add weapon</button></div></div>
+  <div class="card" style="margin:12px 0" id="ammo"><h3>Ammo</h3>
+  <p class="tn">Each attack uses 1 shot; you can spend extra shots, up to the Fire Rate, for +1 CD each. Thrown weapons and grenades use up the item.</p>
+  <label style="display:flex;gap:8px;align-items:center;font-size:14px;margin:6px 0 10px"><input type="checkbox" id="amman" ${manual?'checked':''} style="width:22px;height:22px"> I’ll track ammo myself (hide the Fire buttons)</label>
+  ${st.lastShot&&!manual?`<p class="note">Last shot: ${esc(st.lastShot.name)} used ${st.lastShot.cost} ${esc(st.lastShot.t)}. <button class="tagbtn" id="amundo">Undo</button></p>`:''}
+  <div class="scroll"><table><tr><th>Type</th><th>Count</th><th></th></tr>${types.map(t=>`<tr><td>${esc(t)}${un[t]?' <span class="tn">(dice not rolled yet)</span>':''}</td><td><input type="number" min="0" inputmode="numeric" data-amset="${esc(t)}" value="${ammoCount(t)}" style="width:90px"></td><td style="white-space:nowrap"><button class="tagbtn" data-amd="${esc(t)}" data-v="-1">−1</button> <button class="tagbtn" data-amd="${esc(t)}" data-v="1">+1</button></td></tr>`).join('')||'<tr><td colspan="3">No ammo yet.</td></tr>'}</table></div>
+  <div class="tools" style="margin-top:8px"><button class="btn ghost" id="amreset">Reset to starting ammo</button></div></div>`;
+}
+function weapons(){wsync();const out=[];winv().filter(i=>st.weq[i.id]).forEach(i=>{const c=wcalc(i);out.push([c.name,c.sk,c.tn,c.tag?'Yes':'',c.total+' CD',c.effs.join(', '),c.ty,c.fr,c.rg,c.q.join(', '),c.ammo?String(ammoCount(c.ammo)):'']);
+  if(c.bash&&st.weq[i.id])out.push(['  '+c.bash.n,'Melee Weapons',c.bash.tn,isTag('Melee Weapons')?'Yes':'',c.bash.dmg+' CD',c.bash.eff.join(', '),'Physical','','','',''])});return out}
+
+function problems(i){
+  const p=[];
+  if(i>=0&&!st.origin)p.push('Choose an origin.');
+  if(st.origin==='surv'&&st.traits.length<2)p.push('Pick two Survivor traits (or one + Extra perk).');
+  if(i>=1&&i!==0){if(spLeft()>0)p.push(`You have ${spLeft()} S.P.E.C.I.A.L. point(s) left.`);if(spLeft()<0)p.push('Too many S.P.E.C.I.A.L. points spent.');if(has('gift')&&st.gifted.length<2)p.push('Gifted: pick two attributes.')}
+  if(i>=2){if(st.tags.length<tagMax())p.push(`Tag ${tagMax()-st.tags.length} more skill(s).`);if(skLeft()>0)p.push(`You have ${skLeft()} skill point(s) left.`);if(skLeft()<0)p.push('Too many skill points spent (your INT changed?).');if(st.origin==='bos'&&!st.tags.some(t=>['Energy Weapons','Science','Repair'].includes(t)))p.push('Brotherhood: tag Energy Weapons, Science or Repair.')}
+  if(i>=3){if(st.perks.length<perkMax())p.push('Choose your perk.');st.perks.forEach(n=>{const pk=PERKS.find(x=>x[0]===n);if(pk&&perkMiss(pk,1,0).length)p.push(n+': you no longer meet its requirements.')})}
+  if(i>=4&&!st.pack)p.push('Choose an equipment pack.');
+  return i===0?p.slice(0,2):p;
+}
+function review(){
+  const p=problems(5),D=d();
+  $('#warn').innerHTML=p.length?`<div class="note"><b>Still to do</b><ul class="warn">${p.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:'<div class="note"><b>All rules checks pass.</b> Your character is ready.</div>';
+  $('#notes').value=st.notes;
+  const o=O(),{pack,tag}=itemsFor(),wp=weapons();
+  $('#review').innerHTML=`<div class="row2" style="margin-top:18px">
+  <div class="card"><h3>${esc(st.name||'Unnamed survivor')}</h3><p class="short">Level ${level()} ${esc(o?o.n:'No origin')}${st.concept?' — '+esc(st.concept):''}</p>
+  <table>${SP.map(k=>`<tr><td>${ATTR[k][0]}</td><td><b>${val(k)}</b></td></tr>`).join('')}</table></div>
+  <div class="card"><h3>Derived stats</h3><table>
+  ${[['Max HP',D.hp],['Defense',D.def],['Initiative',D.init],['Carry weight',D.carry+' lbs'],['Melee damage bonus',D.melee?'+'+D.melee+' CD':'None'],['Luck Points',D.luck],['Poison DR',D.poison]].map(r=>`<tr><td>${r[0]}</td><td><b>${esc(r[1])}</b></td></tr>`).join('')}</table></div>
+  <div class="card"><h3>Damage resistance</h3><table><tr><th>Location</th><th>Phys</th><th>Energy</th><th>Rad</th></tr>${drTable().map(r=>`<tr><td>${r.n}</td><td>${r.p}</td><td>${r.e}</td><td>${r.r}</td></tr>`).join('')}</table></div>
+  <div class="card"><h3>Skills</h3><table>${SK.filter(([s])=>rank(s)>0).map(([s,a])=>`<tr><td>${s}${isTag(s)?' <span class="pill gold">tag</span>':''}</td><td>rank ${rank(s)}</td><td>TN <b>${val(a)+rank(s)}</b></td></tr>`).join('')||'<tr><td>No ranks yet</td></tr>'}</table></div>
+  <div class="card"><h3>Trait & perks</h3><p><b>${o?o.trait:''}</b>${st.origin==='surv'?': '+st.traits.map(t=>TRAITS.find(x=>x.id===t).n).filter(n=>n!=='Extra perk').join(', '):''}</p><ul>${[...new Set([...st.perks,...st.lv.map(e=>e.perk).filter(Boolean)])].map(n=>`<li><b>${esc(n)}</b>${perkRank(n)>1?' (rank '+perkRank(n)+')':''} — ${esc(PERKS.find(x=>x[0]===n)[3])}</li>`).join('')}</ul></div></div>
+  <div class="card" style="margin-top:12px"><h3>Weapons</h3><div class="scroll"><table><tr><th>Weapon</th><th>Skill</th><th>TN</th><th>Damage</th><th>Effects</th><th>Rate</th><th>Range</th><th>Qualities</th></tr>${wp.map(w=>`<tr><td>${esc(w[0])}</td><td>${w[1]}</td><td>${w[2]}</td><td>${w[4]}</td><td>${w[5]||'—'}</td><td>${w[7]}</td><td>${w[8]}</td><td>${w[9]}</td></tr>`).join('')}</table></div>
+  <h3 style="margin-top:14px">Gear</h3><p>${[...pack,...tag].map(rolled).concat(st.trinket&&needsTrinket()?['Trinket: '+st.trinket]:[]).map(esc).join(' · ')||'Choose a pack in step 5.'}</p></div>`;
+}
+const noDraft=f=>{const k=st.lu;st.lu=null;try{return f()}finally{st.lu=k}};
+function luDone(lu){const p=lu.perk;if(!p)return true;if(p==='Intense Training')return!!lu.it;if(p==='Skilled')return lu.sk2.length===2;if(p==='Tag!')return!!lu.tagp;return true}
+function levelUp(){
+  const el=$('#lvl');if(!st.origin){el.innerHTML='<p class="note">Create your character first (step 1).</p>';return}
+  const L=level(),need=xpFor(L+1),prev=xpFor(L),pct=Math.max(0,Math.min(100,(st.xp-prev)/(need-prev)*100)),lu=st.lu;
+  let h=`<div class="row2"><div class="card"><span class="tn">Current level</span><div class="lvbig">${L}</div>
+   <div class="prog"><i style="width:${pct}%"></i></div><span class="tn"><b>${st.xp}</b> XP · level ${L+1} at <b>${need}</b> XP</span></div>
+   <div class="card"><label class="f" for="xpadd">Add XP from your last session</label><div style="display:flex;gap:8px;flex-wrap:wrap"><input type="number" id="xpadd" min="0" inputmode="numeric" placeholder="e.g. 150"><button class="btn" id="xpgo">Add XP</button></div>
+   <label class="f" for="xpv" style="margin-top:10px">Or set total XP</label><input type="number" id="xpv" min="0" value="${st.xp}"></div></div>`;
+  if(!lu){
+    const ready=st.xp>=need;
+    h+=`<div class="tools"><button class="btn gold" id="lvgo" ${ready?'':'disabled'}>Level up to ${L+1}</button><button class="btn ghost" id="lvms">GM awarded a level (milestone)</button>${ready?'':`<span class="tn">${need-st.xp} XP to go</span>`}</div>`;
+    if(st.lv.length)h+=`<div class="card"><h3>Level history</h3><ul>${st.lv.map(e=>`<li><b>Level ${e.to}:</b> ${esc(lvText(e))}</li>`).join('')}</ul><button class="btn ghost" id="lvundo" style="margin-top:8px">Undo level ${L}</button></div>`;
+    if(st.justLevelled)h+=`<div class="note"><b>Level ${L} done.</b> <button class="btn gold" id="pdf2" style="margin-left:6px">Download updated PDF</button> <span id="status2" role="status"></span></div>`;
+    el.innerHTML=h;return;
+  }
+  const names=['Health','Skill','Perk','Finish'];
+  h+=`<div class="card" style="border-color:var(--gold)"><h3>Levelling up to ${L+1}</h3><div class="dots">${names.map((n,i)=>`<span class="${i===lu.i?'on':i<lu.i?'ok':''}">${i+1}. ${n}</span>`).join('')}</div>`;
+  const skipBtn=`<button class="btn ghost" data-lu="skip">Skip — I’ll update it myself</button>`;
+  if(lu.i===0){const hp=noDraft(()=>d().hp);
+    h+=`<p>Your maximum health goes up by 1: <b>${hp} → ${hp+1}</b>.</p><div class="tools"><button class="btn gold" data-lu="hp">Add +1 max HP</button>${skipBtn}</div>`}
+  if(lu.i===1){
+    h+=`<p>Pick one skill to raise by 1 rank (max ${smax()}). Your tag skills are marked ★ — they also widen your double-success range.</p><div class="pickgrid">${SK.map(([s,a])=>{const r0=noDraft(()=>rank(s)),tn=val(a)+r0;return `<button data-lsk="${s}" class="${lu.skill===s?'on':''}" ${r0>=smax()?'disabled':''}>${isTag(s)?'★ ':''}<b>${s}</b><small>rank ${r0} → ${Math.min(smax(),r0+1)} · TN ${tn} → ${tn+1}</small></button>`}).join('')}</div>
+    <div class="tools"><button class="btn gold" data-lu="next" ${lu.skill?'':'disabled'}>Confirm ${lu.skill?esc(lu.skill):'skill'}</button>${skipBtn}</div>`}
+  if(lu.i===2){
+    const q=(st.luq||'').toLowerCase(),showAll=!!st.luall;
+    const list=PERKS.map(p=>({p,m:perkMiss(p,L+1,perkRank(p[0])-(lu.perk===p[0]?1:0))})).filter(({p,m})=>lu.perk?lu.perk===p[0]:(showAll||!m.length)&&(!q||(p[0]+p[3]).toLowerCase().includes(q)));
+    h+=`<p>${lu.perk?'Tap the perk again to pick a different one.':'Choose one perk. Perks you already have can be taken again for their next rank, once you reach the level shown.'}</p>
+    <div class="tools" ${lu.perk?'hidden':''}><input type="text" id="luq" value="${esc(st.luq||'')}" placeholder="Search perks…" style="max-width:240px" aria-label="Search perks"><label style="display:flex;gap:6px;align-items:center;font-weight:600;font-size:14px"><input type="checkbox" id="luall" ${showAll?'checked':''} style="width:22px;height:22px"> Show locked</label></div>
+    <div class="grid">${list.map(({p,m})=>{const own=perkRank(p[0])-(lu.perk===p[0]?1:0),on=lu.perk===p[0];return `<button class="card perk ${on?'on':''} ${m.length&&!on?'locked':''}" data-lpk="${esc(p[0])}" ${m.length&&!on?'aria-disabled="true"':''}><h3>${esc(p[0])}${own?` <span class="pill gold">rank ${own+1}</span>`:''}${PERR[p[0]]?ib(PERR[p[0]],'l'):''}</h3><span>${esc(p[3])}</span>${PERR[p[0]]?it(PERR[p[0]],'l'):''}${m.length?`<span class="pill red">Missing: ${m.join(', ')}</span>`:''}</button>`}).join('')||'<p>No perks match.</p>'}</div>`;
+    if(lu.perk==='Intense Training')h+=`<div class="note"><b>Intense Training:</b> pick an attribute to raise by 1.<div class="pickgrid">${SP.map(k=>{const v=noDraft(()=>val(k));return `<button data-lit="${k}" class="${lu.it===k?'on':''}" ${v>=amax(k)?'disabled':''}><b>${ATTR[k][0]}</b><small>${v} → ${v+1}</small></button>`}).join('')}</div></div>`;
+    if(lu.perk==='Skilled')h+=`<div class="note"><b>Skilled:</b> +1 to two skills, or tap one skill twice for +2. (${lu.sk2.length}/2) <button class="tagbtn" data-lu="sk2clear">Clear</button><div class="pickgrid">${SK.map(([s])=>{const r=rank(s),n=lu.sk2.filter(x=>x===s).length;return `<button data-ls2="${s}" class="${n?'on':''}" ${(r>=smax()||lu.sk2.length>=2)&&!n?'disabled':''}><b>${s}</b><small>rank ${r}${n?` (+${n})`:''}</small></button>`}).join('')}</div></div>`;
+    if(lu.perk==='Tag!')h+=`<div class="note"><b>Tag!:</b> pick a new tag skill (+2 ranks, max ${smax()}).<div class="pickgrid">${SK.filter(([s])=>noDraft(()=>!isTag(s))).map(([s])=>`<button data-ltg="${s}" class="${lu.tagp===s?'on':''}"><b>${s}</b><small>rank ${noDraft(()=>rank(s))} → ${Math.min(smax(),noDraft(()=>rank(s))+2)}</small></button>`).join('')}</div></div>`;
+    h+=`<div class="tools"><button class="btn gold" data-lu="next" ${lu.perk&&luDone(lu)?'':'disabled'}>Confirm ${lu.perk?esc(lu.perk):'perk'}</button>${skipBtn}</div>`}
+  if(lu.i===3){
+    const sk=lu.skipped;
+    h+=`<p>Here’s what changes. The stats bar at the top already shows your new numbers.</p><ul>${lvText(lu).split('; ').map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
+    ${sk.length?`<div class="note"><b>You skipped:</b> ${sk.join(', ')}. Update ${sk.length>1?'these':'this'} on your sheet by hand — and remember a re-export won’t include ${sk.length>1?'them':'it'}.</div>`:''}
+    <div class="tools"><button class="btn gold" data-lu="finish">Finish level up</button></div>`}
+  h+=`<div class="tools" style="margin-top:6px">${lu.i>0?'<button class="btn ghost" data-lu="back">Back</button>':''}<button class="btn ghost" data-lu="cancel">Cancel level up</button></div></div>`;
+  el.innerHTML=h;
+}
+function lvText(e){const o=[];if(e.hp)o.push('+1 max HP');if(e.skill)o.push('+1 '+e.skill);if(e.perk){let t='Perk: '+e.perk;if(e.it)t+=' ('+e.it+' +1)';if(e.sk2&&e.sk2.length)t+=' ('+e.sk2.join(', ')+')';if(e.tagp)t+=' (tagged '+e.tagp+')';o.push(t)}(e.skipped||[]).forEach(x=>o.push(x+' skipped'));return o.join('; ')||'nothing applied'}
+function luClick(t){
+  const lu=st.lu,D=t.dataset;
+  if(t.id==='lvgo'||t.id==='lvms'){st.lu={to:level()+1,i:0,hp:false,skill:null,perk:null,it:null,sk2:[],tagp:null,skipped:[]};st.justLevelled=false;return 1}
+  if(t.id==='lvundo'){st.lv.pop();st.justLevelled=false;return 1}
+  if(t.id==='xpgo'){const v=parseInt($('#xpadd').value,10);if(v>0)st.xp+=v;return 1}
+  if(t.id==='pdf2'){makePDF('#status2');return 0}
+  if(!lu)return 0;
+  if(D.lu==='hp'){lu.hp=true;lu.i=1;return 1}
+  if(D.lu==='skip'){const nm=['Max HP','Skill rank','Perk'][lu.i];lu.skipped=lu.skipped.filter(x=>x!==nm).concat([nm]);if(lu.i===0)lu.hp=false;if(lu.i===1)lu.skill=null;if(lu.i===2){lu.perk=null;lu.it=null;lu.sk2=[];lu.tagp=null}lu.i++;return 1}
+  if(D.lu==='next'){const nm=['Max HP','Skill rank','Perk'][lu.i];lu.skipped=lu.skipped.filter(x=>x!==nm);lu.i++;return 1}
+  if(D.lu==='back'){lu.i--;return 1}
+  if(D.lu==='cancel'){st.lu=null;return 1}
+  if(D.lu==='finish'){const e={to:lu.to,hp:lu.hp,skill:lu.skill,perk:lu.perk,it:lu.it,sk2:lu.sk2,tagp:lu.tagp,skipped:lu.skipped};st.lu=null;st.lv.push(e);st.justLevelled=true;return 1}
+  if(D.lu==='sk2clear'){lu.sk2=[];return 1}
+  if(D.lsk){lu.skill=lu.skill===D.lsk?null:D.lsk;return 1}
+  if(D.lpk){lu.perk=lu.perk===D.lpk?null:D.lpk;lu.it=null;lu.sk2=[];lu.tagp=null;return 1}
+  if(D.lit){lu.it=D.lit;return 1}
+  if(D.ls2){if(lu.sk2.length<2)lu.sk2.push(D.ls2);return 1}
+  if(D.ltg){lu.tagp=lu.tagp===D.ltg?null:D.ltg;return 1}
+  return 0;
+}
+function all(){syncKit();if(st.tags.length>tagMax())st.tags.length=tagMax();if(!has('gift'))st.gifted=[];if(st.perks.length>perkMax())st.perks.length=perkMax();bar();steps();origins();special();skills();perks();gear();if(st.step===5)review();if(st.step===6)levelUp();save()}
+
+// ---------- events ----------
+document.addEventListener('click',e=>{
+  const inf=e.target.closest('[data-info]');if(inf){e.preventDefault();e.stopPropagation();st.info=st.info||{};const k=inf.dataset.info;st.info[k]=!st.info[k];all();const n=document.querySelector(`[data-info="${CSS.escape(k)}"]`);n&&n.focus();return}
+  const t=e.target.closest('button');if(!t)return;
+  const D=t.dataset;
+  if(t.getAttribute('aria-disabled')==='true')return;
+  if(luClick(t)){all();return}
+  if(D.go!==undefined){st.step=+D.go;all();scrollTo(0,0);return}
+  if(D.o){if(st.origin!==D.o){st.origin=D.o;st.d={STR:0,PER:0,END:0,CHA:0,INT:0,AGI:0,LCK:0};st.traits=[];st.gifted=[];st.pack='';st.picks={};st.rolls={};st.eq={};st.seen={};st.weq={};st.wseen={};st.tags=st.tags.filter(x=>x!=='Survival'||D.o!=='ghoul');st.perks=[]}all();return}
+  if(D.t){const i=st.traits.indexOf(D.t);if(i>=0)st.traits.splice(i,1);else if(st.traits.length<2)st.traits.push(D.t);if(!has('edu')&&st.tags.length>tagMax())st.tags.length=tagMax();if(!has('perk')&&st.perks.length>1)st.perks.length=1;all();return}
+  if(D.g){const i=st.gifted.indexOf(D.g);if(i>=0)st.gifted.splice(i,1);else if(st.gifted.length<2&&val(D.g)<amax(D.g))st.gifted.push(D.g);all();return}
+  if(D.a){const k=D.a,v=+D.v,nv=val(k)+v;if(nv>=base(k)-1&&nv<=amax(k)&&(v<0||spLeft()>0))st.d[k]+=v;all();return}
+  if(D.arr){const arr={bal:[6,6,6,6,6,5,5],foc:[8,7,6,6,5,4,4],spe:[9,8,5,5,5,4,4]}[D.arr];
+    if(!arr){st.d={STR:0,PER:0,END:0,CHA:0,INT:0,AGI:0,LCK:0};all();return}
+    const w=Object.fromEntries(SP.map(k=>[k,0]));st.tags.forEach(s=>{const a=SK.find(x=>x[0]===s)[1];w[a]+=2});SP.forEach((k,i)=>w[k]+=(7-i)*0.01);if(O()&&O().mod)for(const k in O().mod)w[k]+=3;
+    const order=[...SP].sort((a,b)=>w[b]-w[a]);order.forEach((k,i)=>{st.d[k]=Math.max(-1,Math.min(amax(k),arr[i]+(base(k)-5))-base(k))});
+    while(spLeft()<0){const k=SP.filter(k=>st.d[k]>-1).sort((a,b)=>val(b)-val(a))[0];if(!k)break;st.d[k]--}
+    all();return}
+  if(D.tag){const s=D.tag,i=st.tags.indexOf(s);if(i>=0)st.tags.splice(i,1);else if(st.tags.length<tagMax()){st.tags.push(s);st.buy[s]=Math.min(st.buy[s]||0,1)}all();return}
+  if(D.k){const s=D.k,v=+D.v;if(v<0&&(st.buy[s]||0)>0)st.buy[s]--;if(v>0&&rank(s)<3&&skLeft()>0)st.buy[s]=(st.buy[s]||0)+1;all();return}
+  if(D.p){const n=D.p,i=st.perks.indexOf(n);if(i>=0)st.perks.splice(i,1);else{if(st.perks.length>=perkMax())st.perks.shift();st.perks.push(n)}all();return}
+  if(D.pk){if(st.pack!==D.pk){st.pack=D.pk;st.rolls={};st.eq={};st.seen={};st.weq={};st.wseen={}}all();return}
+  if(D.fire){const i=winv().find(x=>x.id===D.fire);if(i){const c=wcalc(i),ext=Math.min(+(st.wext||{})[i.id]||0,+c.fr||0),cost=(c.gat?10:c.shots)*(1+ext),left=ammoCount(c.ammo);if(left>=cost){setAmmo(c.ammo,left-cost);st.lastShot={t:c.ammo,cost,name:c.name};wmsg={};wmsg[i.id]=`Used ${cost} → ${left-cost} left. Roll 2d20 vs TN ${c.tn}, then ${c.total+ext*(c.gat?2:1)} CD.`}}all();return}
+  if(D.wx){st.wext=st.wext||{};st.wext[D.wx]=Math.max(0,(+st.wext[D.wx]||0)+(+D.v));all();return}
+  if(D.amd){setAmmo(D.amd,ammoCount(D.amd)+(+D.v));all();return}
+  if(t.id==='amundo'){const l=st.lastShot;if(l){setAmmo(l.t,ammoCount(l.t)+l.cost);st.lastShot=null;wmsg={}}all();return}
+  if(t.id==='amreset'){st.ammoAdj={};st.lastShot=null;wmsg={};all();return}
+  if(D.wrm){st.wadd=(st.wadd||[]).filter(x=>x.id!==D.wrm);all();return}
+  if(t.id==='wgo'){const n=$('#wsel').value,id='add:'+Date.now();st.wadd=(st.wadd||[]).concat([{id,n}]);st.weq=st.weq||{};st.weq[id]=true;all();const el=$('#weapons');el&&el.scrollIntoView({block:'start'});return}
+  if(D.eq){equip(D.eq,D.sl===''?null:+D.sl);all();return}
+  if(D.uneq){delete st.eq[D.uneq];flash('');all();return}
+  if(D.rmap){st.added=(st.added||[]).filter(x=>x.id!==D.rmap);flash('');all();return}
+  if(t.id==='apadd'){const n=$('#apsel').value;st.added=(st.added||[]).concat([{id:'add:'+Date.now(),n}]);flash('Added '+n+'. Tap Equip to wear it.');all();const el=$('#armour');el&&el.scrollIntoView({block:'start'});return}
+  if(t.id==='roll'){rollAll();all();return}
+  if(t.id==='trroll'){st.trinket=TRINK[d20()-1];all();return}
+  if(t.id==='back'){st.step=Math.max(0,st.step-1);all();scrollTo(0,0);return}
+  if(t.id==='next'){if(st.step===6){if(t.dataset.sure){st=blank();delete t.dataset.sure}else{t.dataset.sure=1;t.textContent='Tap again to wipe';return}}else st.step++;all();scrollTo(0,0);return}
+  if(t.id==='pdf'){makePDF();return}
+  if(t.id==='json'){const code=saveCode();const box=$('#codebox'),ta=$('#codetxt');box.hidden=false;ta.value=code;ta.focus();ta.select();
+    try{navigator.clipboard.writeText(code).then(()=>status('Save code copied — it’s also shown below.'),()=>status('Couldn’t copy automatically here — copy the code from the box below.'))}catch(e){status('Couldn’t copy automatically here — copy the code from the box below.')}
+    return}
+  if(t.id==='savefile'){saveFile();return}
+  if(t.id==='load'){$('#loadbox').hidden=!$('#loadbox').hidden;if(!$('#loadbox').hidden)$('#loadtxt').focus();return}
+  if(t.id==='loadgo'){loadSave($('#loadtxt').value);return}
+});
+document.addEventListener('change',e=>{const k=e.target.dataset.pick;if(k){st.picks[k]=e.target.value;all()}if(e.target.id==='xpv'){st.xp=Math.max(0,parseInt(e.target.value,10)||0);all()}if(e.target.id==='luall'){st.luall=e.target.checked;all()}if(e.target.dataset.wmod){const id=e.target.dataset.wmod,sl=e.target.dataset.slot;st.wmods[id]=st.wmods[id]||{};st.wmods[id][sl]=e.target.value||undefined;const i=winv().find(x=>x.id===id);if(i&&i.n==='Pipe Bolt-Action'&&e.target.value){if(sl==='Grip')delete st.wmods[id].Stock;if(sl==='Stock')delete st.wmods[id].Grip}if(i&&i.n==='Laser Musket'&&sl==='Muzzle'&&e.target.value&&!/Bracketed/.test(st.wmods[id].Barrel||'')){st.wmods[id].Muzzle=undefined;wmsg={};wmsg[id]='Fit a bracketed barrel before a muzzle mod.'}st.wopen=id;all();return}if(e.target.dataset.amset){setAmmo(e.target.dataset.amset,parseInt(e.target.value,10)||0);all();return}if(e.target.id==='amman'){st.ammoManual=e.target.checked;all();return}if(e.target.dataset.weq){st.weq[e.target.dataset.weq]=e.target.checked;all()}if(e.target.id==='loadfile'&&e.target.files&&e.target.files[0]){const f=e.target.files[0];f.text().then(loadSave,()=>status('Couldn’t read that file.'));e.target.value='';return}if(e.target.id==='gmok'){st.gmOK=e.target.checked;flash('');all()}});
+document.addEventListener('input',e=>{const id=e.target.id;
+  if(id==='nm'){st.name=e.target.value;save()}else if(id==='cn'){st.concept=e.target.value;save()}else if(id==='notes'){st.notes=e.target.value;save()}else if(id==='trk'){st.trinket=e.target.value;save()}else if(id==='pkq'){perks()}else if(id==='luq'){st.luq=e.target.value;levelUp();const q=$('#luq');q.focus();q.setSelectionRange(q.value.length,q.value.length)}});
+$('#pkall').addEventListener('change',perks);
+document.addEventListener('keydown',e=>{const inf=e.target.closest&&e.target.closest('[data-info]');if(inf&&(e.key==='Enter'||e.key===' ')){e.preventDefault();e.stopPropagation();inf.click()}},true);
+document.addEventListener('toggle',e=>{const w=e.target.dataset&&e.target.dataset.wo;if(w){if(e.target.open)st.wopen=w;else if(st.wopen===w)st.wopen=null}},true);
+function status(s){$('#status').textContent=s}
+
+// ---------- PDF ----------
+let dl=null;const getDl=()=>{try{return window.claude?Promise.race([claude.use('downloads'),new Promise(r=>setTimeout(()=>r(null),4000))]).then(x=>dl=x||dl,()=>dl):Promise.resolve(dl)}catch(e){return Promise.resolve(dl)}};setTimeout(getDl,50);
+function summary(){
+  const o=O(),D=d(),{pack,tag}=itemsFor();
+  const hand=robot()?[['Optics','1-2'],['Main body','3-8'],['Arm 1','9-11'],['Arm 2','12-14'],['Arm 3','15-17'],['Thruster','18-20']]:[['Head','1-2'],['Torso','3-8'],['Left arm','9-11'],['Right arm','12-14'],['Left leg','15-17'],['Right leg','18-20']];
+  const tr=st.origin==='surv'?st.traits.map(t=>TRAITS.find(x=>x.id===t)).filter(t=>t.id!=='perk').map(t=>`${t.n}: ${t.g} Catch: ${t.b}`).join('\n'):'';
+  const caps=[...pack,...tag].reduce((a,s)=>{const m=s.match(/^(\d+) caps$/);if(m)a+= +m[1];if(s==='2d20 extra caps'&&st.rolls[s]!==undefined)a+=st.rolls[s];return a},0);
+  return{name:st.name,origin:o?o.n:'',level:level(),xp:st.xp,xpNext:xpFor(level()+1),special:D.S,
+    skills:SK.map(([s,a])=>({name:s,attr:a,tag:isTag(s),rank:rank(s),tn:val(a)+rank(s)})),
+    hp:D.hp,luckPts:D.luck,defense:D.def,initiative:D.init,melee:D.melee?'+'+D.melee+' CD':'-',carry:D.carry,caps,
+    dr:{poison:D.poison==='Immune'?'Immune':D.poison},drLoc:drTable().map(r=>({phys:r.p,energy:r.e,rad:r.r==='Immune'?'Imm.':r.r})),locations:hand,armorText:worn().map(w=>`${w.a.n}${w.s!=null&&slots(w.a)[0]!=null?' ('+LOCN()[w.s]+')':''}: ${drs(w.a)}`).join('\n'),
+    weapons:weapons(),
+    traitText:o?`${o.trait}\n${o.tt}${tr?'\n\nSurvivor traits\n'+tr:''}`:'',
+    perksText:[...new Set([...st.perks,...st.lv.map(e=>e.perk).filter(Boolean)])].map(n=>{const p=PERKS.find(x=>x[0]===n);return `${n} (rank ${perkRank(n)}/${p[1]}): ${p[3]}`}).join('\n\n')+(st.lv.length?'\n\nLEVEL LOG\n'+st.lv.map(e=>`L${e.to}: ${lvText(e)}`).join('\n'):''),
+    gearText:[...(st.pack?['['+st.pack+' pack]']:[]),...pack.map(rolled),...(tag.length?['','[Tag skill items]']:[]),...tag.map(rolled),...(st.trinket&&needsTrinket()?['','Trinket: '+st.trinket+' (once per quest, out of combat, reflect on it to regain 1 Luck Point)']:[])].join('\n'),
+    notes:[st.concept,st.notes].filter(Boolean).join('\n\n')};
+}
+function saveCode(){return btoa(unescape(encodeURIComponent(JSON.stringify(st))))}
+function loadSave(txt){
+  txt=String(txt||'').trim();if(!txt){status('Paste a save code first.');return}
+  let o=null;try{o=txt.startsWith('{')?JSON.parse(txt):JSON.parse(decodeURIComponent(escape(atob(txt.replace(/\s+/g,'')))))}catch(e){}
+  if(!o||typeof o!=='object'||!('origin' in o)||!o.d){status('That doesn’t look like a save code from this creator — check you copied all of it.');return}
+  st=Object.assign(blank(),o);st.step=5;$('#nm').value=st.name||'';$('#cn').value=st.concept||'';all();$('#loadbox').hidden=true;$('#loadtxt').value='';
+  status('Loaded '+(st.name||'your character')+'.');
+}
+// outside Claude (opened as a plain .html file or hosted elsewhere): use a normal browser download
+const standalone=()=>!window.claude;
+function plainDownload(data,fn,type){const b=data instanceof Blob?data:new Blob([data],{type});const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.download=fn;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}
+const dlFail=e=>{const c=e&&e.code;return c==='declined'?'Download cancelled.':c==='host_unavailable'?'This app can’t save files. Open the creator in a web browser or on a computer to download.':c==='rate_limited'?'Another save is still waiting for your answer — try again in a moment.':'Couldn’t save the file'+(c?' ('+c+')':'')+'.'};
+async function saveFile(){
+  const fn=(st.name||'character').replace(/[^\w \-]/g,'').trim().replace(/\s+/g,' ')+' - Fallout character.json';
+  if(standalone()){plainDownload(JSON.stringify(st,null,1),fn,'application/json');status('Saved '+fn+' to your downloads. Use Load a save → Load from file to open it again.');return}
+  if(!dl)await getDl();
+  if(!dl){status('Saving files isn’t available on this shared link — use Copy save code instead.');return}
+  status('Check for a prompt to allow the download…');
+  try{await dl.save({filename:fn,data:JSON.stringify(st,null,1)});status('Saved '+fn+'. Use Load a save → Load from file to open it again.')}catch(e){status(dlFail(e)+' You can use Copy save code instead.')}
+}
+let pdfLibP=null;
+function loadPdfLib(){
+  if(window.PDFLib)return Promise.resolve(window.PDFLib);
+  if(pdfLibP)return pdfLibP;
+  const urls=['https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js','https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js','https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js'];
+  pdfLibP=urls.reduce((p,u)=>p.catch(()=>new Promise((res,rej)=>{if(window.PDFLib)return res(window.PDFLib);const s=document.createElement('script');s.src=u;const t=setTimeout(()=>rej(new Error('timeout')),12000);s.onload=()=>{clearTimeout(t);window.PDFLib?res(window.PDFLib):rej(new Error('no lib'))};s.onerror=()=>{clearTimeout(t);rej(new Error('load failed'))};document.head.appendChild(s)})),Promise.reject(new Error('start')));
+  pdfLibP.catch(()=>{pdfLibP=null});
+  return pdfLibP;
+}
+async function makePDF(sel){const status=s=>{const e=$(sel||'#status');if(e)e.textContent=s};
+  status('Building PDF…');
+  try{await loadPdfLib()}catch(e){status('Couldn’t load the PDF tool — check your internet connection and try again.');return}
+  try{
+    const bytes=await buildSheet(PDFLib,summary());
+    const fn=(st.name||'character').replace(/[^\w \-]/g,'').trim().replace(/\s+/g,' ')+' - Fallout sheet.pdf';
+    const blob=new Blob([bytes],{type:'application/pdf'});
+    if(standalone()){plainDownload(blob,fn);status('Saved '+fn+' to your downloads.');return}
+    if(!dl)await getDl();
+    if(dl){status('Check for a prompt to allow the download…');try{await dl.save({filename:fn,data:blob});status('Saved '+fn+'.');return}catch(e){status(dlFail(e));return}}
+    const u=URL.createObjectURL(blob);status('');$(sel||'#status').innerHTML=`Downloads aren’t available on this shared link. <a href="${u}" target="_blank" rel="noopener">Try opening the PDF</a>. If that doesn’t work, ask for the standalone HTML version of this creator, which can download the sheet.`;
+  }catch(e){status('Could not build the PDF: '+e.message)}
+}
+// Builds a fillable A4 character sheet. c = flat character summary.
+async function buildSheet(PDFLib, c) {
+  const { PDFDocument, StandardFonts, rgb } = PDFLib;
+  const doc = await PDFDocument.create();
+  doc.setTitle((c.name || 'Character') + ' - Fallout 2d20 character sheet');
+  const font = await doc.embedFont(StandardFonts.Helvetica);
+  const bold = await doc.embedFont(StandardFonts.HelveticaBold);
+  const form = doc.getForm();
+  const BLUE = rgb(0.11, 0.23, 0.42), GOLD = rgb(0.95, 0.76, 0.19), INK = rgb(0.1, 0.1, 0.12), LINE = rgb(0.62, 0.66, 0.74), PALE = rgb(0.94, 0.95, 0.98), WHITE = rgb(1, 1, 1);
+  const W = 595, H = 842, M = 28;
+  let n = 0;
+  const S = v => (v === undefined || v === null) ? '' : String(v);
+
+  function page() { return doc.addPage([W, H]); }
+  function txt(p, s, x, y, o = {}) {
+    p.drawText(S(s), { x, y, size: o.size || 8, font: o.bold ? bold : font, color: o.color || INK });
+  }
+  function band(p, title, x, y, w) {
+    p.drawRectangle({ x, y: y - 14, width: w, height: 14, color: BLUE });
+    txt(p, title.toUpperCase(), x + 5, y - 10.5, { size: 8, bold: true, color: WHITE });
+    return y - 14;
+  }
+  // text field; y is TOP edge
+  function field(p, name, x, y, w, h, value, o = {}) {
+    const f = form.createTextField(name + '_' + (n++));
+    if (o.multi) f.enableMultiline();
+    if (o.center) f.setAlignment(1);
+    f.setText(S(value));
+    f.addToPage(p, { x, y: y - h, width: w, height: h, font, borderColor: LINE, borderWidth: 0.6, backgroundColor: o.bg || WHITE, textColor: INK });
+    f.setFontSize(o.size || (o.multi ? 8 : (h > 18 ? 11 : 8)));
+    return f;
+  }
+  function box(p, name, label, x, y, w, h, value, o = {}) {
+    txt(p, label, x, y - 8, { size: 6.5, bold: true, color: BLUE });
+    field(p, name, x, y - 10, w, h, value, Object.assign({ center: true }, o));
+  }
+  function check(p, name, x, y, on) {
+    const cb = form.createCheckBox(name + '_' + (n++));
+    cb.addToPage(p, { x, y: y - 9, width: 9, height: 9, borderColor: BLUE, borderWidth: 0.8, backgroundColor: WHITE, textColor: BLUE });
+    if (on) cb.check();
+  }
+
+  // ---------- PAGE 1 ----------
+  const p = page();
+  p.drawRectangle({ x: 0, y: H - 58, width: W, height: 58, color: BLUE });
+  p.drawRectangle({ x: 0, y: H - 62, width: W, height: 4, color: GOLD });
+  txt(p, 'WASTELAND CHARACTER SHEET', M, H - 26, { size: 15, bold: true, color: WHITE });
+  txt(p, 'Fallout: The Roleplaying Game (2d20)', M, H - 40, { size: 8, color: GOLD });
+  let y = H - 72;
+  box(p, 'name', 'NAME', M, y, 200, 18, c.name, { center: false });
+  box(p, 'origin', 'ORIGIN', M + 208, y, 150, 18, c.origin, { center: false });
+  box(p, 'level', 'LEVEL', M + 366, y, 40, 18, c.level || 1);
+  box(p, 'xp', 'XP', M + 414, y, 60, 18, c.xp || 0);
+  box(p, 'xpnext', 'NEXT LEVEL', M + 482, y, 57, 18, c.xpNext || 100);
+
+  // S.P.E.C.I.A.L.
+  y -= 36;
+  y = band(p, 'S.P.E.C.I.A.L.', M, y, W - 2 * M);
+  const sp = ['STR', 'PER', 'END', 'CHA', 'INT', 'AGI', 'LCK'], spn = ['Strength', 'Perception', 'Endurance', 'Charisma', 'Intelligence', 'Agility', 'Luck'];
+  const cw = (W - 2 * M) / 7;
+  sp.forEach((k, i) => {
+    const x = M + i * cw;
+    p.drawRectangle({ x: x + 2, y: y - 44, width: cw - 4, height: 40, color: PALE });
+    txt(p, spn[i], x + 6, y - 12, { size: 7, bold: true, color: BLUE });
+    field(p, 'special_' + k, x + (cw - 34) / 2, y - 15, 34, 26, c.special && c.special[k], { center: true, size: 14 });
+  });
+  y -= 52;
+
+  // Skills (left) and stats (right)
+  const LW = 262, RX = M + LW + 12, RW = W - M - RX;
+  let ly = band(p, 'Skills', M, y, LW);
+  txt(p, 'SKILL', M + 4, ly - 9, { size: 6, bold: true, color: BLUE });
+  txt(p, 'ATTR', M + 140, ly - 9, { size: 6, bold: true, color: BLUE });
+  txt(p, 'TAG', M + 176, ly - 9, { size: 6, bold: true, color: BLUE });
+  txt(p, 'RANK', M + 202, ly - 9, { size: 6, bold: true, color: BLUE });
+  txt(p, 'TN', M + 236, ly - 9, { size: 6, bold: true, color: BLUE });
+  ly -= 12;
+  (c.skills || []).forEach((s, i) => {
+    const rh = 15.4;
+    if (i % 2 === 0) p.drawRectangle({ x: M, y: ly - rh, width: LW, height: rh, color: PALE });
+    txt(p, s.name, M + 4, ly - 10.5, { size: 8 });
+    txt(p, s.attr, M + 140, ly - 10.5, { size: 7.5, color: BLUE });
+    check(p, 'tag_' + s.name.replace(/\W/g, ''), M + 178, ly - 3, s.tag);
+    field(p, 'rank_' + s.name.replace(/\W/g, ''), M + 200, ly - 1.5, 24, rh - 3, s.rank, { center: true });
+    field(p, 'tn_' + s.name.replace(/\W/g, ''), M + 230, ly - 1.5, 28, rh - 3, s.tn, { center: true });
+    ly -= rh;
+  });
+  txt(p, 'TN = attribute + rank. Roll 2d20: each die at or under TN is a success.', M, ly - 9, { size: 6.2, color: BLUE });
+  txt(p, 'Tagged skill: a die at or under the rank is a critical (2 successes).', M, ly - 17, { size: 6.2, color: BLUE });
+
+  let ry = band(p, 'Health & stats', RX, y, RW);
+  ry -= 4;
+  const bw = (RW - 12) / 4;
+  box(p, 'hpmax', 'MAX HP', RX, ry, bw, 22, c.hp);
+  box(p, 'hpnow', 'CURRENT HP', RX + bw + 4, ry, bw, 22, c.hp);
+  box(p, 'luckmax', 'LUCK PTS', RX + 2 * (bw + 4), ry, bw, 22, c.luckPts);
+  box(p, 'lucknow', 'LUCK NOW', RX + 3 * (bw + 4), ry, bw, 22, c.luckPts);
+  ry -= 38;
+  box(p, 'defense', 'DEFENSE', RX, ry, bw, 22, c.defense);
+  box(p, 'init', 'INITIATIVE', RX + bw + 4, ry, bw, 22, c.initiative);
+  box(p, 'melee', 'MELEE BONUS', RX + 2 * (bw + 4), ry, bw, 22, c.melee);
+  box(p, 'carry', 'CARRY (LBS)', RX + 3 * (bw + 4), ry, bw, 22, c.carry);
+  ry -= 38;
+  box(p, 'rads', 'RADS TAKEN', RX, ry, bw, 22, 0);
+  box(p, 'poison', 'POISON DR', RX + bw + 4, ry, bw, 22, c.dr && c.dr.poison);
+  box(p, 'caps', 'CAPS', RX + 2 * (bw + 4), ry, bw * 2 + 4, 22, c.caps);
+  ry -= 40;
+  ry = band(p, 'Damage resistance by location', RX, ry, RW);
+  const cols = ['LOCATION', 'd20', 'PHYS', 'ENERGY', 'RAD'], cx = [RX + 4, RX + 82, RX + 116, RX + 162, RX + 208];
+  cols.forEach((t, i) => txt(p, t, cx[i], ry - 9, { size: 6, bold: true, color: BLUE }));
+  ry -= 12;
+  (c.locations || []).forEach((L, i) => {
+    const rh = 15;
+    if (i % 2 === 0) p.drawRectangle({ x: RX, y: ry - rh, width: RW, height: rh, color: PALE });
+    txt(p, L[0], RX + 4, ry - 10.5, { size: 8 });
+    txt(p, L[1], RX + 82, ry - 10.5, { size: 7, color: BLUE });
+    ['phys', 'energy', 'rad'].forEach((k, j) => field(p, 'dr_' + k + '_' + i, cx[j + 2], ry - 1.5, 36, rh - 3, (c.drLoc && c.drLoc[i] ? c.drLoc[i][k] : (c.dr && c.dr[k])) ?? 0, { center: true }));
+    ry -= rh;
+  });
+  ry -= 6;
+  ry = band(p, 'Injuries / conditions', RX, ry, RW);
+  field(p, 'injuries', RX, ry - 2, RW, Math.max(30, ry - (ly - 22) - 2), '', { multi: true });
+
+  // Weapons
+  y = Math.min(ly - 26, ry) - 4;
+  y = band(p, 'Weapons', M, y, W - 2 * M);
+  const wc = [['WEAPON', 128], ['SKILL', 58], ['TN', 20], ['TAG', 22], ['DAMAGE', 36], ['EFFECTS', 64], ['TYPE', 40], ['RATE', 24], ['RANGE', 30], ['QUALITIES', 86], ['AMMO', 31]];
+  let x = M;
+  wc.forEach(([t, w]) => { txt(p, t, x + 3, y - 9, { size: 6, bold: true, color: BLUE }); x += w; });
+  y -= 12;
+  const rows = Math.min(10, Math.max(4, Math.floor((y - M - 4) / 17)));
+  for (let r = 0; r < rows; r++) {
+    x = M;
+    const wv = (c.weapons || [])[r] || [];
+    wc.forEach(([t, w], j) => { field(p, 'wpn_' + r + '_' + t, x + 1, y - 1, w - 2, 15, wv[j] ?? '', { size: ['WEAPON','EFFECTS','QUALITIES'].includes(t) ? 6 : 7 }); x += w; });
+    y -= 17;
+  }
+
+  // ---------- PAGE 2 ----------
+  const q = page();
+  q.drawRectangle({ x: 0, y: H - 34, width: W, height: 34, color: BLUE });
+  q.drawRectangle({ x: 0, y: H - 37, width: W, height: 3, color: GOLD });
+  txt(q, (c.name || 'Character').toUpperCase() + '  -  PERKS, TRAITS & GEAR', M, H - 23, { size: 12, bold: true, color: WHITE });
+  const half = (W - 2 * M - 12) / 2;
+  let ty = H - 50;
+  let a = band(q, 'Origin trait', M, ty, half);
+  field(q, 'trait', M, a - 2, half, 150, c.traitText, { multi: true });
+  let b = band(q, 'Perks & survivor traits', M + half + 12, ty, half);
+  field(q, 'perks', M + half + 12, b - 2, half, 150, c.perksText, { multi: true });
+  ty = a - 162;
+  a = band(q, 'Equipment', M, ty, half);
+  field(q, 'gear', M, a - 2, half, 300, c.gearText, { multi: true });
+  b = band(q, 'Armor & clothing worn', M + half + 12, ty, half);
+  field(q, 'armor', M + half + 12, b - 2, half, 130, c.armorText || '', { multi: true });
+  b = band(q, 'Ammo & consumables', M + half + 12, b - 140, half);
+  field(q, 'ammo', M + half + 12, b - 2, half, 142, '', { multi: true });
+  ty = a - 312;
+  a = band(q, 'Background, appearance & notes', M, ty, W - 2 * M);
+  field(q, 'notes', M, a - 2, W - 2 * M, a - 2 - M - 14, c.notes || '', { multi: true });
+  txt(q, 'Combat Dice (CD): roll d6 - 1 = 1 dmg, 2 = 2 dmg, 3-4 = 0, 5-6 = 1 dmg + an Effect.', M, M - 2, { size: 7, color: BLUE });
+
+  form.updateFieldAppearances(font);
+  return await doc.save();
+}
+
+
+
+$('#nm').value=st.name;$('#cn').value=st.concept;
+all();
+}
+</script>
+</body>
+</html>
