@@ -145,6 +145,15 @@ body.play main{padding-bottom:30px}body.play .bar .wrap{grid-template-columns:re
 .wcard details{margin:4px 0}
 .ammo{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;background:var(--card);border-radius:8px;padding:6px 10px;margin:8px 0}
 .ammo .stepper button{width:36px;height:36px;font-size:18px}
+.glist{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));align-items:start}
+.ghead{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}.ghead h3{margin-right:auto}
+.gres{display:flex;flex-direction:column;gap:4px;background:var(--bg);border:2px solid var(--gold);border-radius:10px;padding:10px 12px;margin:6px 0 8px}
+.gres b{font-size:18px;line-height:1.3}.gres .btn{align-self:flex-start;margin-top:4px;min-height:40px}
+.gt td{padding:5px 8px}.gt td.rn{width:60px;font-weight:700;color:var(--mute);white-space:nowrap}
+.gt tr{cursor:pointer}.gt tr:hover td{background:var(--card)}
+.gt tr.hit td{background:color-mix(in srgb,var(--gold) 45%,transparent)}
+.gcard details summary{cursor:pointer;font-weight:600;font-size:14px;min-height:32px}
+body.gm .bar,body.gm .foot{display:none}body.gm .errleg{display:none}body.gm main{padding-bottom:30px}
 .switch{display:flex;gap:12px;align-items:center;margin:8px 0 12px;cursor:pointer;font-size:15px}
 .switch input{position:absolute;opacity:0;width:1px;height:1px}
 .switch .track{flex:none;width:52px;height:30px;border-radius:99px;background:var(--line);position:relative;transition:background .15s}
@@ -250,6 +259,7 @@ th{font-size:13px;color:var(--mute)}
 <section class="panel" data-p="level"><h2 class="ph">Level up</h2>
 <p class="lede">Each new level gives you <b>+1 max HP</b>, <b>+1 rank in one skill</b> (up to 6) and <b>one new perk</b>. We step you through each change. Skip anything you'd rather work out yourself — skipped changes are left off the exported sheet, so fill them in by hand.</p>
 <div id="lvl"></div></section>
+<section class="panel" data-p="gm"><div id="gmroom"></div></section>
 <section class="panel" data-p="sheet"><h2 class="ph">Character sheet</h2>
 <p class="lede">Download the editable PDF, back up your character, or check everything at a glance.</p>
 <div class="tools"><button class="btn gold" id="pdf">Download editable PDF sheet</button><button class="btn ghost" id="json">Copy save code</button><button class="btn ghost" id="savefile">Save to file</button><button class="btn ghost" id="load">Load a save</button></div>
@@ -506,7 +516,7 @@ function invKit(){
 function invList(){
   const K=invKit(),L=[];
   Object.entries(K).forEach(([n,v])=>{const id='kit:'+n;const custom=n.startsWith('custom:');L.push({id,n:custom?n.slice(7):n,it:custom?null:ITN(n),base:v.q,un:v.un,kit:1})});
-  (st.invAdd||[]).forEach(x=>L.push({id:x.id,n:x.n,it:ITN(x.n)||null,base:x.q,w:x.w,note:x.note}));
+  (st.invAdd||[]).forEach(x=>L.push({id:x.id,n:x.n,it:ITN(x.n)||null,base:x.q,w:x.w,note:x.note,noirr:x.noirr}));
   return L.map(i=>({...i,q:Math.max(0,i.base+((st.invAdj||{})[i.id]||0))}));
 }
 const iw=i=>i.it?i.it.w:(+i.w||0);
@@ -533,6 +543,7 @@ function maxHPof(D){return D.hp}
 function luckCur(){const m=d().luck;return Math.max(0,Math.min(m,st.luckCur==null?m:st.luckCur))}
 function curHP(){const D=d();const m=D.hp;return Math.max(0,Math.min(m,st.hpCur==null?m:st.hpCur))}
 function setHP(v){const m=d().hp;st.hpCur=Math.max(0,Math.min(m,v))}
+function capsNow(){const {pack,tag}=itemsFor();const c=[...pack,...tag].reduce((a,s)=>{const m=s.match(/^(\d+) caps$/);if(m)a+= +m[1];if(s==='2d20 extra caps'&&st.rolls[s]!==undefined)a+=st.rolls[s];return a},0);return Math.max(0,c+(st.capsAdj||0))}
 let invMsg='';let toastT=0;
 function toast(m){const t=document.getElementById('toast');if(!t)return;t.textContent=m;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),2600)}
 function flashStat(i){const el=document.querySelectorAll('.status>div')[i];if(!el)return;el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),700)}
@@ -550,7 +561,8 @@ function useItem(id){
   let heal=e.hp||0;if(e.alc&&hasPerk('Party Boy / Party Girl'))heal+=2;
   if(heal){const c=curHP();setHP(c+heal);const g=curHP()-c;msgs.push(g?'healed '+g+' HP':'HP already full')}
   if(e.rh){const r=st.rads||0;st.rads=Math.max(0,r-e.rh);msgs.push('removed '+(r-st.rads)+' radiation')}
-  if(e.irr){const imm=st.origin==='ghoul'||st.origin==='sm';let fx=0;for(let k=0;k<e.irr;k++){const r=1+Math.floor(Math.random()*6);if(r>=5)fx++}
+  if(e.irr&&i.noirr)msgs.push('not irradiated (preserved)');
+  if(e.irr&&!i.noirr){const imm=st.origin==='ghoul'||st.origin==='sm';let fx=0;for(let k=0;k<e.irr;k++){const r=1+Math.floor(Math.random()*6);if(r>=5)fx++}
     if(fx&&!imm&&!(hasPerk('Lead Belly')&&perkRank('Lead Belly')>1)){st.rads=(st.rads||0)+fx;msgs.push('irradiated: took '+fx+' radiation (rolled '+e.irr+' CD)')}else msgs.push(imm&&fx?'irradiated, but you’re immune':'irradiated: rolled '+e.irr+' CD, no radiation')}
   if(e.cure){st.addict=[];msgs.push('cured all addictions')}
   const addN=e.alc?2:e.add;
@@ -572,7 +584,7 @@ function invRoom(){
   const opts=Object.keys(ICAT).map(c=>`<optgroup label="${ICAT[c]}">${ITEMS.filter(x=>x.cat===c).map(x=>`<option>${esc(x.n)}</option>`).join('')}</optgroup>`).join('');
   const eff=x=>{const e=x.e,o=[];if(e.hp)o.push('+'+e.hp+' HP');if(e.rh)o.push('−'+e.rh+' rads');if(e.mhp)o.push('+'+e.mhp+' max HP');if(e.dr)Object.entries(e.dr).forEach(([k,v])=>o.push('+'+v+' '+{p:'physical',e:'energy',r:'radiation'}[k]+' DR'));if(e.cd)o.push('+'+e.cd+' CD all attacks');if(e.mcd)o.push('+'+e.mcd+' CD melee');if(e.carry)o.push('+'+e.carry+' lb carry');if(e.pack)o.push('+'+e.pack+'×STR carry');if(e.note)o.push(e.note);if(e.cure)o.push('cures addictions');if(e.irr)o.push('irradiated');if(e.alc)o.push('alcoholic');if(e.add)o.push('addictive '+e.add);return o.join(' · ')};
   const row=i=>{const x=i.it,cons=x&&x.cat!=='tool',tool=x&&x.cat==='tool',can=cons&&i.q>0&&(rob?x.e.robot:!x.e.robot);const teq=tool&&(st.tooleq||{})[i.id]!==false;
-    return `<tr><td><b>${esc(i.n)}</b>${i.un?' <span class="tn">(roll dice in Gear)</span>':''}<br><span class="tn">${x?esc(ICAT[x.cat])+(x.e.dur&&cons?' · '+esc(x.e.dur):'')+' · '+esc(eff(x)||'—'):esc(i.note||'Custom item')} · ${iw(i)?iw(i)+' lb':'<1 lb'}</span></td>
+    return `<tr><td><b>${esc(i.n)}</b>${i.noirr?' <span class="pill">not irradiated</span>':''}${i.un?' <span class="tn">(roll dice in Gear)</span>':''}<br><span class="tn">${x?esc(ICAT[x.cat])+(x.e.dur&&cons?' · '+esc(x.e.dur):'')+' · '+esc(eff(x)||'—'):esc(i.note||'Custom item')} · ${iw(i)?iw(i)+' lb':'<1 lb'}</span></td>
     <td style="white-space:nowrap"><span class="stepper"><button data-iq="${esc(i.id)}" data-v="-1" ${i.q<=0?'disabled':''} aria-label="One fewer ${esc(i.n)}">−</button><output>${i.q}</output><button data-iq="${esc(i.id)}" data-v="1" aria-label="One more ${esc(i.n)}">+</button></span></td>
     <td>${cons?`<button class="btn" style="min-height:40px;padding:0 14px" data-use="${esc(i.id)}" ${can?'':'disabled'}>${x.cat==='food'?'Eat':x.cat==='drink'?'Drink':'Use'}</button>`:''}${tool&&(x.e.pack||x.e.note)?`<label style="display:flex;gap:6px;align-items:center;font-size:14px"><input type="checkbox" data-teq="${esc(i.id)}" ${teq?'checked':''} style="width:22px;height:22px">Equipped</label>`:''}${i.kit?'':` <button class="tagbtn" data-irm="${esc(i.id)}">Remove</button>`}</td></tr>`};
   const groups=['chem','food','drink','other','tool'].map(c=>{const r=L.filter(i=>i.it&&i.it.cat===c&&(i.q>0||!i.kit));return r.length?`<tr><th colspan="3">${ICAT[c]}</th></tr>`+r.map(row).join(''):''}).join('')+(L.some(i=>!i.it)?`<tr><th colspan="3">Other gear</th></tr>`+L.filter(i=>!i.it).map(row).join(''):'');
@@ -583,6 +595,7 @@ function invRoom(){
     <p class="tn">HP ${cur}/${D.hp}${st.rads?' · '+st.rads+' radiation (lowers max HP)':''}. Track HP, radiation and Luck with the +/− at the top of the screen.</p>
     <div class="tools"><button class="btn ghost" id="hpfull">Full heal</button><button class="btn ghost" id="endscene">End scene</button><button class="btn ghost" id="luckfull">Refill Luck</button></div>
     <p class="tn">End scene clears effects that last “this scene” or are Brief. Effects lasting until the end of the next scene, and Lasting chems, end when you tap End on them.</p></div>
+  <div class="card"><h3>Caps</h3><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="stepper"><button data-caps="-1" aria-label="Spend 1 cap">−</button><output style="font-size:30px">${capsNow()}</output><button data-caps="1" aria-label="Gain 1 cap">+</button></span><input type="number" id="capsset" min="0" value="${capsNow()}" aria-label="Set caps" style="width:100px"></div></div>
   <div class="card"><h3>Carry weight</h3><b class="big">${Math.round(W_.total*10)/10} / ${D.carry} lb</b><div class="prog"><i style="width:${pct}%;${enc.lvl?'background:var(--bad)':''}"></i></div>
     <p class="tn">Items ${W_.items} lb · weapons ${W_.weap} lb · armour & clothing ${W_.app} lb. Items under 1 lb count as nothing. Ammo and mod weights aren’t counted.</p>
     ${enc.lvl?`<p class="note" style="color:var(--bad)"><b>${esc(enc.txt)}</b></p>`:'<p class="tn">Not encumbered.</p>'}</div></div>
@@ -598,6 +611,137 @@ function invRoom(){
   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><select id="isel" aria-label="Item to add" style="flex:1 1 220px">${opts}</select><input type="number" id="iqty" min="1" value="1" aria-label="Quantity" style="width:80px"><button class="btn" id="igo">Add</button></div>
   <details style="margin-top:8px"><summary class="tn" style="cursor:pointer">Add something not on the list</summary><div class="row2" style="margin-top:8px"><input type="text" id="cn_n" placeholder="Item name"><div style="display:flex;gap:8px"><input type="number" id="cn_q" min="1" value="1" aria-label="Quantity" style="width:80px"><input type="number" id="cn_w" min="0" step="0.5" placeholder="Weight lb" aria-label="Weight in lb" style="width:110px"></div></div><input type="text" id="cn_note" placeholder="Note (optional)" style="margin-top:8px"><button class="btn" id="cgo" style="margin-top:8px">Add custom item</button></details>
   </div>`;
+}
+
+// ---------- GM tools: roll tables ----------
+// entry: [from, to, text, give?]  give = {t:type,...} used by "Add to my character"
+const T2=(list)=>list.map((x,i)=>Array.isArray(x)?x:[i+2,i+2,x]);
+const AMMO_TBL=T2(['2mm EC (6+3 CD)','2mm EC (6+3 CD)','2mm EC (6+3 CD)','Plasma Cartridge (10+5 CD)','Missile (2+1 CD)*','Fusion Core (1)**','5mm (12+6 CD ×10)','5mm (12+6 CD ×10)','.50 ammo (4+2 CD)','.50 ammo (4+2 CD)','Syringer Ammo (4+2 CD)','Syringer Ammo (4+2 CD)','Gamma Round (4+2 CD)','Flamer Fuel (12+6 CD)','Flamer Fuel (12+6 CD)','.45 Rounds (9+4 CD)','.45 Rounds (9+4 CD)','10mm (8+4 CD)','10mm (8+4 CD)','.38 Ammo (10+5 CD)','.38 Ammo (10+5 CD)','Flare (2+1 CD)','.308 ammo (6+3 CD)','Shotgun Shells (6+3 CD)','Shotgun Shells (6+3 CD)','Fusion Cell (14+7 CD)','Fusion Cell (14+7 CD)','Railway Spike (6+3 CD)','Railway Spike (6+3 CD)','.44 Magnum (4+2 CD)','.44 Magnum (4+2 CD)','5.56mm (8+4 CD)','5.56mm (8+4 CD)','Missile (2+1 CD)*','Fusion Core (1)**','Plasma Cartridge (10+5 CD)','Mini-Nuke (1+1 CD)**','Mini-Nuke (1+1 CD)**','Mini-Nuke (1+1 CD)**']);
+const AMMO_NAME={'2mm EC':'2mm EC','Plasma Cartridge':'Plasma Cartridge','Missile':'Missile','Fusion Core':'Fusion Core','5mm':'5mm','.50 ammo':'.50','Syringer Ammo':'Syringer Ammo','Gamma Round':'Gamma Round','Flamer Fuel':'Flamer Fuel','.45 Rounds':'.45','10mm':'10mm','.38 Ammo':'.38','Flare':'Flare','.308 ammo':'.308','Shotgun Shells':'Shotgun Shell','Fusion Cell':'Fusion Cell','Railway Spike':'Railway Spike','.44 Magnum':'.44 Magnum','5.56mm':'5.56mm','Mini-Nuke':'Mini-Nuke'};
+const STD_AMMO={};AMMO_TBL.forEach(([,,s])=>{const m=s.match(/^(.*?) \((.*?)\)/);const n=AMMO_NAME[m[1]];if(n&&!STD_AMMO[n])STD_AMMO[n]=m[2].replace(/\*+/,'')});
+const GMT=[
+// ---- LOOT
+{c:'loot',id:'ammo',n:'Ammunition',d:'2d20',p:200,how:'Roll once for each ammunition item found. * Scavenger perk: only +1 CD per rank on missiles. ** Scavenger gives no extra fusion cores or mini-nukes.',rows:AMMO_TBL,give:'ammo'},
+{c:'loot',id:'armor',n:'Armour',d:'2d20',p:201,how:'Armour entries also roll a hit location to pick the piece (re-rolling head for raider and leather, which have no helmet). Power Armor frames come without a fusion core.',rows:T2(['X-01 Power Armor Piece','X-01 Power Armor Piece','X-01 Power Armor Piece','Power Armor Frame','Power Armor Frame','T-60 Power Armor Piece','T-60 Power Armor Piece','Heavy Dog Armor','Heavy Dog Armor','Sturdy Combat Armor','Heavy Metal Armor','Raider Power Armor Piece','Medium Dog Armor','Sturdy Metal Armor','Heavy Raider Armor','Vault-Tec Armor','Sturdy Raider Armor','Leather Armor','Sturdy Raider Armor','Raider Armor','Sturdy Raider Armor','Metal Armor','Light Dog Armor','Sturdy Leather Armor','Combat Armor','T-45 Power Armor Piece','Heavy Leather Armor','Synth Armor','T-51 Power Armor Piece','Heavy Combat Armor','Heavy Combat Armor','Sturdy Synth Armor','Sturdy Synth Armor','Sturdy Raider Armor','Power Armor Frame','Power Armor Frame','Heavy Synth Armor','Heavy Synth Armor','Heavy Synth Armor']),give:'armor'},
+{c:'loot',id:'cloth',n:'Clothing',d:'2d20',p:201,rows:T2(['Brotherhood of Steel Fatigues','Welder’s Visor','Brotherhood Scribe’s Hat','Brotherhood of Steel Hood','Brotherhood Scribe’s Armor','Brotherhood of Steel Uniform','Hard Hat','Army Helmet','Lab Coat','Lab Coat','Engineer’s Armor','Engineer’s Armor','Road Leathers','Road Leathers','Casual Clothing','Casual Clothing','Hides','Hides','Harness','Harness','Sack Hood','Sack Hood','Military Fatigues','Military Fatigues','Tough Clothing','Tough Clothing','Heavy Coat','Heavy Coat','Utility Coveralls','Utility Coveralls','Casual Hat','Hood or Cowl','Vault Jumpsuit','Formal Clothing','Formal Clothing','Formal Hat','Gas Mask','Cage Armor','Hazmat Suit']),give:'apparel'},
+{c:'loot',id:'food',n:'Food',d:'2d20',p:202,how:'Preserved and non-irradiated versions aren’t irradiated.',rows:T2(['Tarberry','Perfectly Preserved Pie','Melon (non-irradiated)','Carrot (non-irradiated)','Institute Food Packet','Sugar Bombs (preserved)','Mutfruit (non-irradiated)','Fancy Lads Snack Cakes (preserved)','Sweet Roll','Razorgrain','Iguana Bits','Cram','Carrot','BlamCo Mac and Cheese','Sugar Bombs','Potted Meat','Pork ’n’ Beans','InstaMash','Dandy Boy Apples','Canned Dog Food','Fancy Lads Snack Cakes','Gum Drops','Mutfruit','Potato Crisps','Salisbury Steak','Yum-Yum Deviled Eggs','Brain Fungus','Corn','Gourd','Melon','Silt Bean','Tato','InstaMash (preserved)','Salisbury Steak (preserved)','Food Paste','Noodle Cup','Corn (non-irradiated)','BlamCo Mac and Cheese (preserved)','Tarberry']),give:'item'},
+{c:'loot',id:'forage',n:'Foraging',d:'d20',p:202,how:'An hour of foraging plus a PER + Survival test (difficulty 1) finds 1 item, +1 per AP spent. Roll once per item.',rows:[[1,2,'Brain Fungus'],[3,4,'Carrot'],[5,6,'Corn'],[7,8,'Gourd'],[9,10,'Melon'],[11,13,'Mutfruit'],[14,15,'Razorgrain'],[16,17,'Silt Bean'],[18,20,'Tato']],give:'item'},
+{c:'loot',id:'bev',n:'Beverages',d:'2d20',p:203,rows:T2(['Wine','Wine','Whiskey','Whiskey','Nuka-Cherry','Nuka-Cherry','Nuka-Cherry','Nuka-Cola','Nuka-Cola','Nuka-Cola','Bourbon','Bourbon','Bourbon','Beer','Beer','Beer','Beer','Dirty Water','Dirty Water','Dirty Water','Dirty Water','Dirty Water','Purified Water','Purified Water','Purified Water','Purified Water','Brahmin Milk','Brahmin Milk','Brahmin Milk','Rum','Rum','Rum','Moonshine','Moonshine','Moonshine','Vodka','Vodka','Wine','Wine']),give:'item'},
+{c:'loot',id:'nuka',n:'Nuka-Cola machine',d:'d20',p:203,how:'Roll twice when a Nuka-Cola machine is found.',twice:1,rows:[[1,8,'Empty'],[9,12,'1+2 CD glass bottles (junk; scavenge for 2 common materials each)'],[13,15,'1 Nuka-Cola'],[16,17,'2 Nuka-Cola'],[18,18,'1 Nuka-Cola, 1 Nuka-Cherry'],[19,19,'2 Nuka-Cola, 1 Nuka-Cherry'],[20,20,'1 Nuka-Cola Quantum']],give:'item'},
+{c:'loot',id:'chem',n:'Chems',d:'2d20',p:204,rows:T2(['Super Stimpak','Calmex','Day Tripper','Addictol','Stimpak','Stimpak','RadAway','RadAway','Psycho','Psycho','Med-X','Med-X','Daddy-O','Daddy-O','Rad-X (Diluted)','Rad-X (Diluted)','Healing Salve','Healing Salve','Dirty Water','Dirty Water','Dirty Water','Stimpak (Diluted)','Stimpak (Diluted)','RadAway (Diluted)','RadAway (Diluted)','Buffout','Buffout','Jet','Jet','Mentats','Mentats','Rad-X','Rad-X','Stimpak','Stimpak','Antibiotics','Overdrive','Fury','X-Cell']),give:'item'},
+{c:'loot',id:'ranged',n:'Ranged weapons',d:'2d20',p:204,how:'Found with a standard quantity of their ammo (from the Ammunition table). Rolls of 10 and 19 are missing from the printed table: re-roll.',rows:T2(['Fat Man','Fat Man','Missile Launcher','Missile Launcher','Railway Rifle','Junk Jet','Flamer','Plasma Pistol',[10,10,'Not in the printed table: re-roll'],'Institute Laser Rifle (Long Barrel, Standard Stock)','Syringer','Hunting Rifle','Assault Rifle','Laser Musket','Submachine Gun','10mm Pistol','Pipe Bolt Action',[19,19,'Not in the printed table: re-roll'],'Pipe Rifle (Long Barrel, Standard Stock)','Pipe Gun','Auto Pipe Gun (Automatic Receiver)','Pipe Revolver','Pipe Bolt Action Rifle (Long Barrel, Standard Stock)','10mm Auto Pistol (Automatic Receiver)','Double-Barreled Shotgun','.44 Pistol','Combat Rifle','Scoped Hunting Rifle (Long Barrel, Short Scope)','Combat Shotgun','Institute Laser Pistol','Laser Pistol','Minigun','Plasma Rifle (Long Barrel, Standard Stock)','Gatling Laser','Gauss Rifle','Heavy Incinerator','Heavy Incinerator','Gamma Gun','Gamma Gun']).map((r,i)=>Array.isArray(r[2])?r[2]:r),give:'weapon',reroll:[10,19]},
+{c:'loot',id:'melee',n:'Melee weapons',d:'2d20',p:205,rows:T2(['Deathclaw Gauntlet','Shishkebab','Shishkebab','Sledgehammer','Sledgehammer','Ripper','Ripper','Boxing Glove','Boxing Glove','Baton','Baton','Machete','Machete','Walking Cane','Walking Cane','Pool Cue','Pool Cue','Switchblade','Switchblade','Board','Board','Lead Pipe','Lead Pipe','Rolling Pin','Rolling Pin','Pipe Wrench','Pipe Wrench','Knuckles','Knuckles','Tire Iron','Tire Iron','Sword','Sword','Aluminum Baseball Bat','Aluminum Baseball Bat','Power Fist','Power Fist','Super Sledge','Super Sledge']),give:'weapon'},
+{c:'loot',id:'thrown',n:'Thrown & explosive weapons',d:'2d20',p:206,rows:T2(['1 Nuka Grenade','1 Pulse Mine','1 Pulse Mine','1 Plasma Mine','1 Plasma Mine','1 Bottlecap Mine','1 Bottlecap Mine','1 Bottlecap Mine','2+1 CD Frag Grenades','2+1 CD Frag Grenades','2+1 CD Frag Grenades','2+1 CD Molotov Cocktails','2+1 CD Molotov Cocktails','2+1 CD Javelins','2+1 CD Javelins','2+1 CD Javelins','2+1 CD Javelins','2+1 CD Javelins','4+2 CD Throwing Knives','4+2 CD Throwing Knives','4+2 CD Throwing Knives','2+1 CD Baseball Grenades','2+1 CD Baseball Grenades','2+1 CD Baseball Grenades','2+1 CD Baseball Grenades','2+1 CD Baseball Grenades','2+1 CD Molotov Cocktails','2+1 CD Molotov Cocktails','2+1 CD Tomahawks','2+1 CD Tomahawks','2+1 CD Tomahawks','1 Frag Mine','1 Frag Mine','1 Frag Mine','1 Plasma Grenade','1 Plasma Grenade','1 Pulse Grenade','1 Pulse Grenade','1 Nuke Mine']),give:'thrown'},
+{c:'loot',id:'odd',n:'Oddities & valuables',d:'3d20',p:207,how:'Uses 3d20, not 2d20. Containers hold an item from a category the GM picks; locked ones need PER + Lockpick (difficulty = rarity) and hold two. Keys open locks of their rarity or lower.',rows:((a)=>a.map((x,i)=>[i+3,i+3,x]))(['Regeneration Field','Regeneration Field','Pre-War Money worth 5d20 caps','Pre-War Money worth 5d20 caps','5d20 Caps','5d20 Caps','5d20 Caps','Stealth Field','Recon Sensors','Diagnosis Mod','Geiger Counter','Doctor’s Bag','Magazine (roll on Publications)','Pre-War Money worth 4d20 caps','4d20 Caps','Container','Hazard Detection Mod','Radio','Lock Pick Set','Holotape Player','Backpack, Large','Pre-War Money worth 3d20 caps','3d20 Caps','Integral Boiler Mod','1+2 CD Signal Flares','Pre-War Money worth 2d20 caps','2d20 Caps','2+1 CD Bobby Pins','1d20 Caps','Pre-War Money worth 1d20 caps','4+2 CD Bobby Pins','Backpack, Small','Torch','Note or Holotape','6+3 CD Bobby Pins','Robot Repair Kit','First Aid Kit','Lantern','Multi-Tool','Hacking Module','Lockpick Module','Container, Locked','8+4 CD Bobby Pins','Stealth Boy','Deluxe Toolkit','Flashlight','Behavioral Analysis Mod','Radiation Coils','Sensor Array','Key','Key','Key','10+5 CD Bobby Pins','10+5 CD Bobby Pins','10+5 CD Bobby Pins','Stimpak Diffuser','Stimpak Diffuser','Tesla Coils']),give:'item'},
+{c:'loot',id:'junk',n:'Junk quantity',d:'2d20',p:208,how:'Roll 2d20 for how many junk items are found (2 lb and 2 caps each). Spend 1 Luck Point to add your LCK. Salvage: INT + Repair (difficulty 0), 1 CD per item; each point is 1 common material, Scrapper adds uncommon and rare materials.',rows:[[2,40,'That many junk items']],give:'junk'},
+{c:'loot',id:'pub',n:'Books & magazines',d:'d20',p:172,how:'Reading one grants a one-use perk (core p.172–182); Comprehension lets you use it again. Each issue table is in the book.',rows:['¡La Fantoma!','Astoundingly Awesome Tales','Backwoodsman','Boxing Times','Duck and Cover!','Fixin’ Things','Future Weapons Today','Grognak the Barbarian','Guns and Bullets','Live & Love','Massachusetts Surgical Journal','Meeting People','Programmer’s Digest','Tales of a Junktown Jerky Vendor','Tesla Science Magazine','True Police Stories','Tumblers Today','Unstoppables','U.S. Covert Operations Manual','Wasteland Survival Guide'].map((x,i)=>[i+1,i+1,x]),give:'mag'},
+// ---- ENCOUNTERS
+{c:'enc',id:'cw',n:'Commonwealth encounters',d:'d20',p:308,how:'Roll when the party rests or travels.',rows:[[1,2,'Raiders have taken over some shanty huts and shout demands at the party.'],[3,4,'A wandering merchant is fleeing bloatflies. Saving them earns a small discount or a single item.'],[5,6,'A roving Eyebot drifts past, playing adverts and possible mission leads.'],[7,8,'Hungry feral dogs attack.'],[9,10,'A Yao Guai ambushes the party for straying into its territory.'],[11,12,'A pack of feral ghouls charges, a glowing one at its centre.'],[13,14,'A Brotherhood Vertibird buzzes overhead, reacting to the party’s reputation with the Brotherhood.'],[15,16,'A super mutant behemoth guards the party’s current location.'],[17,18,'A mirelurk queen and her brood defend a spawning pool.'],[19,19,'A deathclaw stands over another it has just killed.'],[20,20,'Roll on Weird Wasteland encounters.',{t:'goto',to:'weird'}]]},
+{c:'enc',id:'weird',n:'Weird Wasteland encounters',d:'d20',p:308,rows:[[1,3,'Mister Gutsy robots on a mock training exercise try to recruit the party as friendly or enemy soldiers.'],[4,7,'Followers of the Pillars of the Community cult try to win converts.'],[8,10,'Fans of pre-War pop culture are organising a “convention” across groups.'],[11,14,'Super mutants puzzle over advanced tech (a plane, a robot, a tank) trying to get it working.'],[15,17,'Settlers running makeshift rickshaw “taxis” offer rides for caps.'],[18,20,'A dweller from an unknown vault asks for parts to fix their vault.']]},
+{c:'enc',id:'room',n:'Vault room encounters',d:'d20',p:257,how:'Roll for each large room or cluster of small rooms; when sheltering in an unsecured vault, roll every 2–4 days. (The book’s header says 2d20, but the results run 1–20.)',rows:[[1,1,'Disaster! Cave-in, purge or lethal countermeasures threaten the whole vault. Escape!'],[2,3,'Faction scouts: 7–12 humans on a faction mission. Roll d20: 1–5 friendly, 16–20 hostile, else neutral or unknown.'],[4,5,'Mutant gang: 2–4 mutants attack at once. Roll d20: on 1–4 at least one is a super mutant.'],[6,7,'Bots: security robots patrolling to kill or capture intruders.'],[8,10,'No encounter. The area is empty.'],[11,13,'The dead: signs of a fight between humans and something big. A test finds days of clean water and food equal to successes.'],[14,15,'Mole rats: three times the party’s number.'],[16,17,'Bugs! Giant radscorpions, ants or mirelurks equal to the party’s number.'],[18,19,'Ghoul pack: 2–4 feral ghouls. Roll d20: on 1–4 it includes a roamer or reaver.'],[20,20,'Conflict! Roll twice; both results are locked in combat with each other, ignoring the party.']]},
+{c:'enc',id:'wacky',n:'Weird vault themes',d:'d20',p:257,how:'Limit to one per vault.',rows:[[1,4,'Rampant AI: a reawakened computer or robot imprints on the party to finish its mission, by any means.'],[5,8,'Forgotten tinkers: a tribe of young inventors fills the vault with Rube Goldberg contraptions.'],[9,12,'On the record: empty but spotless, music playing in a bar, footsteps always one room away.'],[13,16,'Experiment continued: a supersoldier vault whose robot Overseer is thrilled to have new subjects.'],[17,20,'Mars station: a Mars-mission test vault with altered gravity and VR “outdoors”; descendants may remain.']]},
+// ---- COMBAT
+{c:'combat',id:'hit',n:'Hit location',d:'d20',p:28,rows:[[1,2,'Head'],[3,8,'Torso'],[9,11,'Left arm'],[12,14,'Right arm'],[15,17,'Left leg'],[18,20,'Right leg']]},
+{c:'combat',id:'hithandy',n:'Hit location (Mister Handy)',d:'d20',p:56,rows:[[1,2,'Optics'],[3,8,'Main body'],[9,11,'Arm 1'],[12,14,'Arm 2'],[15,17,'Arm 3'],[18,20,'Thruster']]},
+{c:'combat',id:'cd',n:'Combat Dice',d:'CD',p:25,how:'Set how many dice to roll. Each 5 or 6 is an Effect.',rows:[[1,1,'1 damage'],[2,2,'2 damage'],[3,4,'0 damage'],[5,6,'1 damage + Effect']]},
+{c:'combat',id:'range',n:'Range difficulty',d:'',p:28,how:'Reference: extra difficulty for shooting outside a weapon’s ideal range.',ref:[['Target at','Close','Medium','Long','Extreme'],['Close (same zone)','0','+1','+2','+3'],['Medium (next zone)','+1','0','+1','+2'],['Long (2 zones)','+2','+1','0','+1'],['Extreme (3+ zones)','+3','+2','+1','0']]},
+// ---- SURVIVAL
+{c:'surv',id:'disease',n:'Diseases',d:'d20',p:193,how:'At the end of a scene with risky events (bites, dirty water, raw meat, toxic fumes, contagious company, sleeping rough), test END + Survival at difficulty = number of events (max 5). On a failure, roll here. Symptoms start the next day and cause 1 Fatigue until cured. Duration is in days.',rows:[[1,1,'Blood Worms: attacks against you deal +2 CD. (1)'],[2,2,'Bone Worms: hits to your arms or legs deal +4 CD. (1)'],[3,3,'Buzz Brain: INT tests +1 difficulty. (4)'],[4,4,'Dysentery: thirst track steps take half as long. (1)'],[5,5,'Fever Claw: your ranged attacks deal 2 CD less (min 1). (1)'],[6,6,'Flop Limb: STR tests +1 difficulty. (4)'],[7,7,'Glowing Pustules: when you’re injured, everyone in Reach takes 1 CD radiation. (1)'],[8,8,'Heat Flashes: END tests +1 difficulty. (3)'],[9,9,'Jelly Fingers: ranged attacks cost 1 AP. (1)'],[10,10,'Lock Joint: melee attacks cost 1 AP. (1)'],[11,11,'Needle Spine: −10 carry weight. (1)'],[12,12,'Parasites: hunger track steps take half as long. (1)'],[13,13,'Rad Worms: +2 to any radiation damage you take. (1)'],[14,14,'Shell Shock: each injury you take costs the group 1 AP. (3)'],[15,15,'Sludge Lung: gain 1 Fatigue; the group can only save AP while it holds 3 or fewer. (4)'],[16,16,'Snot Ear: PER tests +1 difficulty. (1)'],[17,17,'Swamp Gas: CHA tests +1 difficulty. (1)'],[18,18,'Swamp Itch: AGI tests +1 difficulty. (1)'],[19,19,'The Whoopsies: Effects cost twice as many Luck Points. (1)'],[20,20,'Weeping Sores: physical damage hits you again for +1 at the start of your next turn, ignoring DR. (3)']],give:'disease'},
+// ---- CHARACTERS
+{c:'chars',id:'trinket',n:'Personal trinkets',d:'d20',p:82,how:'Once per quest, a quiet moment with it restores 1 Luck Point.',rows:null,give:'trinket'}];
+GMT.find(t=>t.id==='trinket').rows=TRINK.map((x,i)=>[i+1,i+1,x]);
+GMT.find(t=>t.id==='ranged').rows=GMT.find(t=>t.id==='ranged').rows.map(r=>r.length===3&&Array.isArray(r[2])?r[2]:r);
+const GMC=[['loot','Loot'],['enc','Encounters'],['combat','Combat'],['surv','Survival'],['chars','Characters']];
+const rollD=s=>{let m=String(s).match(/^(\d*)d(\d+)$/);let t=0;for(let i=0;i<(+m[1]||1);i++)t+=1+Math.floor(Math.random()*+m[2]);return t};
+const rCDn=n=>{let t=0,e=0;for(let i=0;i<n;i++){const r=1+Math.floor(Math.random()*6);t+=[1,2,0,0,1,1][r-1];if(r>=5)e++}return{t,e}};
+// resolve "N+M CD", "NdX" in an entry
+function resolveQty(s){
+  let note=[];let out=s.replace(/(\d+)\+(\d+) CD/g,(m,a,b)=>{const r=rCDn(+b).t;note.push(m+' → '+(+a+r));return String(+a+r)});
+  out=out.replace(/\b(\d+)d20\b/g,(m)=>{const r=rollD(m);note.push(m+' → '+r);return String(r)});
+  return{out,note};
+}
+function gmRoll(t){
+  if(t.id==='cd'){const n=Math.max(1,Math.min(30,+(st.gmCD||4)));const dice=[];let tot=0,eff=0;for(let i=0;i<n;i++){const r=1+Math.floor(Math.random()*6);dice.push(r);tot+=[1,2,0,0,1,1][r-1];if(r>=5)eff++}return{roll:dice.join(', '),txt:tot+' damage, '+eff+' Effect'+(eff===1?'':'s'),rows:[]}}
+  if(t.id==='junk'){const r=rollD('2d20');return{roll:r,txt:r+' junk items ('+(r*2)+' lb, worth '+(r*2)+' caps)',rows:[0],qty:r}}
+  const reps=t.twice?2:1,res=[];
+  for(let k=0;k<reps;k++){
+    let r,row,guard=0;
+    do{r=rollD(t.d);row=t.rows.findIndex(x=>r>=x[0]&&r<=x[1]);guard++}while(t.reroll&&t.reroll.includes(r)&&guard<20);
+    res.push({r,row});
+  }
+  return{roll:res.map(x=>x.r).join(' & '),rows:res.map(x=>x.row)};
+}
+// ---- give to character
+const WEAP_MAP={'Plasma Pistol':['Plasma Gun',{}],'Institute Laser Rifle':['Institute Laser',{Barrel:'Long Barrel',Stock:'Standard Stock'}],'Pipe Rifle':['Pipe Gun',{Barrel:'Long Barrel',Stock:'Full Stock'}],'Auto Pipe Gun':['Pipe Gun',{Receiver:'Automatic'}],'Pipe Bolt Action Rifle':['Pipe Bolt-Action',{Barrel:'Long Barrel',Stock:'Full Stock'}],'Pipe Bolt Action':['Pipe Bolt-Action',{}],'10mm Auto Pistol':['10mm Pistol',{Receiver:'Automatic'}],'Double-Barreled Shotgun':['Double-Barrel Shotgun',{}],'Scoped Hunting Rifle':['Hunting Rifle',{Barrel:'Long Barrel',Sights:'Short Scope'}],'Institute Laser Pistol':['Institute Laser',{}],'Plasma Rifle':['Plasma Gun',{Stock:'Standard Stock'}]};
+function gmGiveDesc(t,txt){
+  if(!O())return null;const g=t.give;
+  if(!g||g==='goto')return null;
+  if(/^Not in the printed|^Empty$|^Container|^Key$|^Note or Holotape|Magazine \(roll/.test(txt))return null;
+  return true;
+}
+function addInv(n,q,extra){st.invAdd=(st.invAdd||[]).concat([Object.assign({id:'add:'+Date.now()+Math.random().toString(36).slice(2,6),n,q},extra||{})])}
+function gmGive(t,txt,qty){
+  const g=t.give,msg=[];
+  if(g==='ammo'){const m=txt.match(/^(.*?) \((\d+)(?: ×10)?\)/)||txt.match(/^(.*?) \((\d+)/);if(!m)return'';let q=+m[2];if(/×10/.test(txt))q*=10;const n=AMMO_NAME[m[1]]||m[1];setAmmo(n,ammoCount(n)+q);return 'Added '+q+' '+n+' to ammo.'}
+  if(g==='apparel'){if(!APN(txt))return'';st.added=(st.added||[]).concat([{id:'add:'+Date.now(),n:txt}]);return 'Added '+txt+' to Armour (tap Equip to wear it).'}
+  if(g==='armor'){
+    if(/Power Armor|Dog Armor/.test(txt)){addInv(txt,1,{w:0,note:/Dog/.test(txt)?'For the Dogmeat perk’s dog (core p.123)':'Power Armor (core p.138)'});return 'Added '+txt+' to Inventory. Power Armor and dog armour aren’t modelled; see the core book.'}
+    const set=txt.replace(/ Armor$/,'').replace('Vault-Tec','Vault-Tec Security');
+    if(set==='Vault-Tec Security'){const loc=1+Math.floor(Math.random()*20);const n=loc<=2?'Vault-Tec Security Helmet':'Vault-Tec Security Armor';st.added=(st.added||[]).concat([{id:'add:'+Date.now(),n}]);return 'Rolled location '+loc+': '+n+'. Added to Armour.'}
+    let loc,piece,guard=0;do{loc=1+Math.floor(Math.random()*20);piece=loc<=2?'Helmet':loc<=8?'Chest Piece':loc<=14?'Arm':'Leg';guard++}while(piece==='Helmet'&&/Raider|Leather/.test(set)&&guard<30);
+    const n=set+' '+piece;if(!APN(n))return'';st.added=(st.added||[]).concat([{id:'add:'+Date.now(),n}]);return 'Rolled location '+loc+': '+n+'. Added to Armour (tap Equip to wear it).'}
+  if(g==='weapon'){const base=txt.replace(/ \(.*\)$/,'');let n=base,mods={};if(WEAP_MAP[base]){n=WEAP_MAP[base][0];mods=Object.assign({},WEAP_MAP[base][1])}
+    if(!W[n])return'';const id='add:'+Date.now();st.wadd=(st.wadd||[]).concat([{id,n}]);st.weq=st.weq||{};st.weq[id]=true;
+    const wm=WM[n];if(wm){Object.keys(mods).forEach(sl=>{if(!(wm[1][sl]||[]).includes(mods[sl]))delete mods[sl]});st.wmods=st.wmods||{};st.wmods[id]=mods}
+    const am=AMMO[n];let extra='';if(am&&STD_AMMO[am]){const s=STD_AMMO[am].match(/(\d+)\+(\d+) CD/)||STD_AMMO[am].match(/(\d+)/);let q=s[2]?+s[1]+rCDn(+s[2]).t:+s[1];if(/×10/.test(STD_AMMO[am]))q*=10;setAmmo(am,ammoCount(am)+q);extra=' plus '+q+' '+am+' (standard ammo)'}
+    return 'Added '+n+(Object.keys(mods).length?' ('+Object.values(mods).join(', ')+')':'')+' to Weapons'+extra+'.'}
+  if(g==='thrown'){const m=txt.match(/^(\d+) (.*)$/);const q=+m[1];let nm=m[2].replace(/s$/,'');if(nm==='Throwing Knife'||nm==='Throwing Knive')nm='Throwing Knives';if(nm==='Molotov Cocktail'||nm==='Javelin'||nm==='Tomahawk'||W[nm]){if(!W[nm])return'';if(!winv().some(i=>i.n===nm)){const id='add:'+Date.now();st.wadd=(st.wadd||[]).concat([{id,n:nm}]);st.weq=st.weq||{};st.weq[id]=true}setAmmo(nm,ammoCount(nm)+q);return 'Added '+q+' × '+nm+' to Weapons.'}
+    addInv(m[2],q,{w:q?1:0,note:'Explosive (core p.120)'});return 'Added '+q+' × '+m[2]+' to Inventory.'}
+  if(g==='junk'){addInv('Junk',qty,{w:2,note:'2 caps each; salvage for materials'});return 'Added '+qty+' junk to Inventory.'}
+  if(g==='mag'){addInv('Magazine: '+txt,1,{w:0,note:'One-use perk (core p.172–182)'});return 'Added '+txt+' to Inventory.'}
+  if(g==='trinket'){st.trinket=txt;return 'Set your trinket to “'+txt+'”.'}
+  if(g==='disease'){const m=txt.match(/^(.*?): (.*) \((\d+)\)$/);st.fx=(st.fx||[]).concat([{id:'fx'+Date.now(),n:'Disease: '+m[1],dur:m[3]+' day'+(m[3]==='1'?'':'s'),note:m[2]}]);return 'Added '+m[1]+' to your active effects.'}
+  if(g==='item'){
+    // multi (Nuka machine)
+    if(t.id==='nuka'){const parts=txt.split(', ');parts.forEach(p=>{const m=p.match(/^(\d+) (.*?)(?: \(|$)/);if(!m)return;const q=+m[1];let n=m[2];if(/glass bottles/.test(p)){addInv('Junk (glass bottle)',q,{w:2,note:'Scavenge for 2 common materials each'});msg.push(q+' glass bottles');return}if(ITN(n)){addInv(n,q);msg.push(q+' × '+n)}});return msg.length?'Added '+msg.join(', ')+' to Inventory.':''}
+    let q=1,n=txt;const m=txt.match(/^(\d+) (.*)$/);if(m){q=+m[1];n=m[2]}
+    const safe=/\((preserved|non-irradiated)\)/.test(n);n=n.replace(/ \((preserved|non-irradiated)\)/,'');
+    if(/^Pre-War Money worth (\d+) caps/.test(txt)){const v=+txt.match(/(\d+) caps/)[1];addInv('Pre-War Money',1,{w:0,note:'Worth '+v+' caps'});return 'Added Pre-War Money (worth '+v+' caps) to Inventory.'}
+    if(/^(\d+) Caps$/.test(txt)){st.capsAdj=(st.capsAdj||0)+q;return 'Added '+q+' caps.'}
+    n=n.replace(/^Bobby Pins$/,'Bobby Pin').replace(/^Signal Flares$/,'Signal Flare');
+    if(ITN(n)){addInv(n,q,safe?{noirr:1}:null);return 'Added '+(q>1?q+' × ':'')+n+(safe?' (not irradiated)':'')+' to Inventory.'}
+    addInv(n,q,{w:0,note:'Found item (core p.207)'});return 'Added '+n+' to Inventory as a custom item.'}
+  return '';
+}
+function gmRoom(){
+  const cat=st.gmTab||'loot';
+  const intro={loot:'Roll for what the party finds. A successful search finds a number of items per category; roll each one here. After rolling, the finder may spend 1 Luck Point to move the roll up or down by up to the location’s level.',enc:'Encounters for travel, rest and vault crawling.',combat:'Quick rolls and references for fights.',surv:'Hazards of living in the wasteland.',chars:'Small details for player characters.'}[cat];
+  const res=st.gmRes||{};
+  const card=t=>{
+    const r=res[t.id];
+    let body='';
+    if(t.ref){body=`<div class="scroll"><table>${t.ref.map((row,i)=>`<tr>${row.map(c=>i?`<td>${esc(c)}</td>`:`<th>${esc(c)}</th>`).join('')}</tr>`).join('')}</table></div>`}
+    else{
+      const hl=new Set(r&&r.rows||[]);
+      const rows=t.rows.map((x,i)=>`<tr class="${hl.has(i)?'hit':''}" data-gpick="${t.id}" data-gi="${i}" tabindex="0"><td class="rn">${x[0]===x[1]?x[0]:x[0]+'–'+x[1]}</td><td>${esc(x[2])}</td></tr>`).join('');
+      body=`<details ${st.gmOpen&&st.gmOpen[t.id]?'open':''} data-gopen="${t.id}"><summary>Show table (${t.rows.length} ${t.rows.length===1?'row':'rows'})</summary><div class="scroll"><table class="gt">${rows}</table></div></details>`;
+    }
+    const resHTML=r?`<div class="gres"><span class="tn">${r.picked?'Picked':'Rolled'} ${esc(String(r.roll))}</span><b>${esc(r.txt)}</b>${r.note?`<span class="tn">${esc(r.note)}</span>`:''}${r.give&&O()?`<button class="btn" data-ggive="${t.id}" ${r.given?'disabled':''}>${r.given?'Added ✓':'Add to '+esc(st.name||'my character')}</button>`:''}${r.gmsg?`<span class="tn">${esc(r.gmsg)}</span>`:''}</div>`:'';
+    return `<div class="card gcard" id="g-${t.id}"><div class="ghead"><h3>${esc(t.n)}</h3>${t.d?`<span class="pill">${t.d}</span>`:''}<span class="tn">p.${t.p}</span></div>
+    ${t.how?`<p class="tn">${esc(t.how)}</p>`:''}
+    ${t.id==='cd'?`<div style="display:flex;gap:8px;align-items:center;margin-bottom:8px"><label class="f" for="gcd" style="margin:0">Dice</label><input type="number" id="gcd" min="1" max="30" value="${+(st.gmCD||4)}" style="width:80px"></div>`:''}
+    ${t.d?`<div class="tools" style="margin-bottom:6px"><button class="btn gold" data-groll="${t.id}">Roll ${esc(t.d)}${t.twice?' twice':''}</button>${t.rows&&!t.ref&&t.id!=='cd'&&t.id!=='junk'?'<span class="tn">or tap a row to pick it</span>':''}</div>`:''}
+    ${resHTML}${t.id==='cd'||t.id==='junk'?'':body}</div>`;
+  };
+  return `<p class="lede">${esc(intro)}</p><div class="glist">${GMT.filter(t=>t.c===cat).map(card).join('')}</div>`;
+}
+function gmSet(t,rowsIdx,roll,picked,qty){
+  const txts=rowsIdx.map(i=>t.rows[i][2]);
+  let txt=txts.join(' + '),note=[];
+  const resolved=txts.map(s=>{const q=resolveQty(s);note.push(...q.note);return q.out});
+  if(t.id!=='junk')txt=resolved.join(' + ');
+  st.gmRes=st.gmRes||{};
+  st.gmRes[t.id]={roll,txt:t.id==='junk'?(qty+' junk items ('+qty*2+' lb, worth '+qty*2+' caps)'):txt,rows:rowsIdx,picked,note:note.join(' · '),give:!!(t.give&&t.give!=='goto'&&!(t.id==='nuka'&&resolved.every(s=>s==='Empty'))&&resolved.some(s=>!/^Not in the printed|^Empty$|^Container|^Key$|^Note or Holotape|Magazine \(roll|Roll on Weird/.test(s))),parts:resolved,qty};
 }
 
 // ---------- errata notes ----------
@@ -633,16 +777,23 @@ function bar(){
   }else $('#bar').innerHTML=strip;
 }
 function steps(){
+  const gmm=st.mode==='gm';document.body.classList.toggle('gm',gmm);
+  if(gmm){document.body.classList.remove('play');
+    $('#steps').innerHTML=GMC.map(([k,l])=>`<button data-gtab="${k}" class="${(st.gmTab||'loot')===k?'on':''}">${l}</button>`).join('');
+    $('#modebar').innerHTML=`<button id="gmback">${st.gmPrev==='play'?'Back to '+esc(st.name||'character'):'Back to building'}</button>`;
+    $('#htitle').textContent='GM tools';$('#hsub').textContent='Every roll table in the core rulebook, grouped by use. Roll, or tap a row to pick it.';
+    document.querySelectorAll('.step').forEach(e=>e.classList.remove('on'));
+    document.querySelectorAll('.panel').forEach(e=>e.classList.toggle('on',e.dataset.p==='gm'));return}
   const play=st.mode==='play';document.body.classList.toggle('play',play);
   const lvReady=O()&&st.xp>=xpFor(level()+1)&&!st.lu;
   if(play){
     $('#steps').innerHTML=TABS.map(([k,l])=>`<button data-tab="${k}" class="${(st.tab||'weapons')===k?'on':''}">${l}${k==='level'&&(lvReady||st.lu)?'<span class="dot" aria-label="ready"></span>':''}</button>`).join('');
-    $('#modebar').innerHTML='<button id="editchar">Edit character</button>';
+    $('#modebar').innerHTML='<button id="gmopen">GM tools</button><button id="editchar">Edit character</button>';
     $('#htitle').textContent=(st.name||'Unnamed survivor');
     $('#hsub').textContent=`Level ${level()} ${O()?O().n:''}${st.concept?' · '+st.concept:''}`;
   }else{
     $('#steps').innerHTML=STEPS.map((s,i)=>`<button data-go="${i}" class="${i===st.step?'on':''} ${i<st.step?'done':''}">${i+1}. ${s}</button>`).join('');
-    $('#modebar').innerHTML=(st.played?'<button id="toplay">Back to playing</button>':'')+'<button id="loadhdr">Load a saved character</button>';
+    $('#modebar').innerHTML=(st.played?'<button id="toplay">Back to playing</button>':'')+'<button id="gmopen">GM tools</button><button id="loadhdr">Load a saved character</button>';
     $('#htitle').textContent=st.played?'Edit '+(st.name||'your character'):'Build your wasteland survivor';
     $('#hsub').textContent=st.played?'Changing level 1 choices. Anything you gained by levelling up stays applied on top.':'A guided Fallout 2d20 character creator. Every choice explains what it does at the table, the numbers update as you go, and at the end you play your character here or take a fillable PDF sheet.';
   }
@@ -1029,7 +1180,7 @@ function luClick(t){
   if(D.ltg){lu.tagp=lu.tagp===D.ltg?null:D.ltg;return 1}
   return 0;
 }
-function all(){syncKit();if(st.tags.length>tagMax())st.tags.length=tagMax();if(!has('gift'))st.gifted=[];if(st.perks.length>perkMax())st.perks.length=perkMax();bar();steps();if(st.mode==='play'){const tb=st.tab||'weapons';if(tb==='weapons')$('#wpnroom').innerHTML=weaponRoom();if(tb==='armour')$('#armroom').innerHTML=gearRoom();if(tb==='inventory')$('#invroom').innerHTML=invRoom();if(tb==='level')levelUp();if(tb==='sheet')review()}else{origins();special();skills();perks();gear();if(st.step===5)review('#warnB','#reviewB')}save()}
+function all(){syncKit();if(st.tags.length>tagMax())st.tags.length=tagMax();if(!has('gift'))st.gifted=[];if(st.perks.length>perkMax())st.perks.length=perkMax();bar();steps();if(st.mode==='gm'){$('#gmroom').innerHTML=gmRoom()}else if(st.mode==='play'){const tb=st.tab||'weapons';if(tb==='weapons')$('#wpnroom').innerHTML=weaponRoom();if(tb==='armour')$('#armroom').innerHTML=gearRoom();if(tb==='inventory')$('#invroom').innerHTML=invRoom();if(tb==='level')levelUp();if(tb==='sheet')review()}else{origins();special();skills();perks();gear();if(st.step===5)review('#warnB','#reviewB')}save()}
 
 // ---------- events ----------
 document.addEventListener('click',e=>{
@@ -1063,6 +1214,7 @@ document.addEventListener('click',e=>{
   if(D.irm){st.invAdd=(st.invAdd||[]).filter(x=>x.id!==D.irm);all();return}
   if(D.endfx){endFx(D.endfx);all();return}
   if(D.unadd){st.addict=(st.addict||[]).filter(x=>x!==D.unadd);all();return}
+  if(D.caps){if(capsNow()+(+D.caps)>=0)st.capsAdj=(st.capsAdj||0)+(+D.caps);all();return}
   if(D.hp){setHP(curHP()+(+D.hp));invMsg='';all();return}
   if(D.luck){st.luckCur=Math.max(0,Math.min(d().luck,luckCur()+(+D.luck)));all();return}
   if(D.rad){st.rads=Math.max(0,(st.rads||0)+(+D.rad));if(st.hpCur!=null)st.hpCur=Math.min(st.hpCur,d().hp);invMsg='';all();return}
@@ -1083,6 +1235,11 @@ document.addEventListener('click',e=>{
   if(t.id==='back'){st.step=Math.max(0,st.step-1);all();scrollTo(0,0);return}
   if(t.id==='next'){if(st.step===5){goPlay()}else st.step++;all();scrollTo(0,0);return}
   if(t.id==='startplay'){goPlay();all();scrollTo(0,0);return}
+  if(t.id==='gmopen'){st.gmPrev=st.mode;st.mode='gm';all();scrollTo(0,0);return}
+  if(t.id==='gmback'){st.mode=st.gmPrev==='play'?'play':'build';all();scrollTo(0,0);return}
+  if(D.gtab){st.gmTab=D.gtab;all();scrollTo(0,0);return}
+  if(D.groll){const tb=GMT.find(x=>x.id===D.groll);const r=gmRoll(tb);if(tb.id==='cd'){st.gmRes=st.gmRes||{};st.gmRes.cd={roll:r.roll,txt:r.txt,rows:[]}}else gmSet(tb,r.rows,r.roll,false,r.qty);if(tb.id!=='cd'&&tb.id!=='junk'){st.gmOpen=st.gmOpen||{}}all();const b2=document.querySelector(`[data-groll="${tb.id}"]`);if(b2){b2.classList.add('pressed');setTimeout(()=>b2.classList.remove('pressed'),350)}return}
+  if(D.ggive){const tb=GMT.find(x=>x.id===D.ggive),r=st.gmRes[tb.id];let m=[];if(tb.id==='nuka')m.push(gmGive(tb,r.parts.join(', '),r.qty));else r.parts.forEach(p=>m.push(gmGive(tb,p,r.qty)));r.gmsg=m.filter(Boolean).join(' ')||'Nothing to add for this result.';r.given=!!m.filter(Boolean).length;all();return}
   if(t.id==='toplay'){st.mode='play';all();scrollTo(0,0);return}
   if(t.id==='editchar'){st.mode='build';st.step=0;all();scrollTo(0,0);return}
   if(t.id==='loadhdr'){st.mode='play';st.tab='sheet';all();$('#loadbox').hidden=false;$('#loadtxt').focus();return}
@@ -1096,10 +1253,14 @@ document.addEventListener('click',e=>{
   if(t.id==='load'){$('#loadbox').hidden=!$('#loadbox').hidden;if(!$('#loadbox').hidden)$('#loadtxt').focus();return}
   if(t.id==='loadgo'){loadSave($('#loadtxt').value);return}
 });
-document.addEventListener('change',e=>{const k=e.target.dataset.pick;if(k){st.picks[k]=e.target.value;all()}if(e.target.id==='xpv'){st.xp=Math.max(0,parseInt(e.target.value,10)||0);all()}if(e.target.id==='luall'){st.luall=e.target.checked;all()}if(e.target.dataset.wmod){const id=e.target.dataset.wmod,sl=e.target.dataset.slot;st.wmods[id]=st.wmods[id]||{};st.wmods[id][sl]=e.target.value||undefined;const i=winv().find(x=>x.id===id);if(i&&i.n==='Pipe Bolt-Action'&&e.target.value){if(sl==='Grip')delete st.wmods[id].Stock;if(sl==='Stock')delete st.wmods[id].Grip}if(i&&i.n==='Laser Musket'&&sl==='Muzzle'&&e.target.value&&!/Bracketed/.test(st.wmods[id].Barrel||'')){st.wmods[id].Muzzle=undefined;wmsg={};wmsg[id]='Fit a bracketed barrel before a muzzle mod.'}st.wopen=id;all();return}if(e.target.dataset.amset){setAmmo(e.target.dataset.amset,parseInt(e.target.value,10)||0);all();return}if(e.target.id==='amauto'){st.ammoManual=!e.target.checked;all();const s=$('#amauto');s&&s.focus();return}if(e.target.dataset.weq){st.weq[e.target.dataset.weq]=e.target.checked;all()}if(e.target.id==='loadfile'&&e.target.files&&e.target.files[0]){const f=e.target.files[0];f.text().then(loadSave,()=>status('Couldn’t read that file.'));e.target.value='';return}if(e.target.dataset.teq){st.tooleq=st.tooleq||{};st.tooleq[e.target.dataset.teq]=e.target.checked;all();return}if(e.target.id==='gmok'){st.gmOK=e.target.checked;flash('');all()}});
+document.addEventListener('change',e=>{const k=e.target.dataset.pick;if(k){st.picks[k]=e.target.value;all()}if(e.target.id==='xpv'){st.xp=Math.max(0,parseInt(e.target.value,10)||0);all()}if(e.target.id==='luall'){st.luall=e.target.checked;all()}if(e.target.dataset.wmod){const id=e.target.dataset.wmod,sl=e.target.dataset.slot;st.wmods[id]=st.wmods[id]||{};st.wmods[id][sl]=e.target.value||undefined;const i=winv().find(x=>x.id===id);if(i&&i.n==='Pipe Bolt-Action'&&e.target.value){if(sl==='Grip')delete st.wmods[id].Stock;if(sl==='Stock')delete st.wmods[id].Grip}if(i&&i.n==='Laser Musket'&&sl==='Muzzle'&&e.target.value&&!/Bracketed/.test(st.wmods[id].Barrel||'')){st.wmods[id].Muzzle=undefined;wmsg={};wmsg[id]='Fit a bracketed barrel before a muzzle mod.'}st.wopen=id;all();return}if(e.target.dataset.amset){setAmmo(e.target.dataset.amset,parseInt(e.target.value,10)||0);all();return}if(e.target.id==='amauto'){st.ammoManual=!e.target.checked;all();const s=$('#amauto');s&&s.focus();return}if(e.target.dataset.weq){st.weq[e.target.dataset.weq]=e.target.checked;all()}if(e.target.id==='loadfile'&&e.target.files&&e.target.files[0]){const f=e.target.files[0];f.text().then(loadSave,()=>status('Couldn’t read that file.'));e.target.value='';return}if(e.target.dataset.teq){st.tooleq=st.tooleq||{};st.tooleq[e.target.dataset.teq]=e.target.checked;all();return}if(e.target.id==='gcd'){st.gmCD=Math.max(1,Math.min(30,parseInt(e.target.value,10)||1));save();return}if(e.target.id==='capsset'){st.capsAdj=(st.capsAdj||0)+((parseInt(e.target.value,10)||0)-capsNow());all();return}if(e.target.id==='gmok'){st.gmOK=e.target.checked;flash('');all()}});
 document.addEventListener('input',e=>{const id=e.target.id;
   if(id==='nm'){st.name=e.target.value;save()}else if(id==='cn'){st.concept=e.target.value;save()}else if(id==='notes'||id==='notes2'){st.notes=e.target.value;save()}else if(id==='trk'){st.trinket=e.target.value;save()}else if(id==='pkq'){perks()}else if(id==='luq'){st.luq=e.target.value;levelUp();const q=$('#luq');q.focus();q.setSelectionRange(q.value.length,q.value.length)}});
 $('#pkall').addEventListener('change',perks);
+function gmPick(tr){const tb=GMT.find(x=>x.id===tr.dataset.gpick);const i=+tr.dataset.gi;const x=tb.rows[i];gmSet(tb,[i],x[0]===x[1]?x[0]:x[0]+'–'+x[1],true);all()}
+document.addEventListener('click',e=>{const tr=e.target.closest&&e.target.closest('tr[data-gpick]');if(tr)gmPick(tr)});
+document.addEventListener('keydown',e=>{const tr=e.target.closest&&e.target.closest('tr[data-gpick]');if(tr&&(e.key==='Enter'||e.key===' ')){e.preventDefault();gmPick(tr)}});
+document.addEventListener('toggle',e=>{const g=e.target.dataset&&e.target.dataset.gopen;if(g){st.gmOpen=st.gmOpen||{};st.gmOpen[g]=e.target.open;save()}},true);
 document.addEventListener('keydown',e=>{const inf=e.target.closest&&e.target.closest('[data-info]');if(inf&&(e.key==='Enter'||e.key===' ')){e.preventDefault();e.stopPropagation();inf.click()}},true);
 document.addEventListener('toggle',e=>{const w=e.target.dataset&&e.target.dataset.wo;if(w){if(e.target.open)st.wopen=w;else if(st.wopen===w)st.wopen=null}},true);
 function status(s){$('#status').textContent=s}
@@ -1110,7 +1271,7 @@ function summary(){
   const o=O(),D=d(),{pack,tag}=itemsFor();
   const hand=robot()?[['Optics','1-2'],['Main body','3-8'],['Arm 1','9-11'],['Arm 2','12-14'],['Arm 3','15-17'],['Thruster','18-20']]:[['Head','1-2'],['Torso','3-8'],['Left arm','9-11'],['Right arm','12-14'],['Left leg','15-17'],['Right leg','18-20']];
   const tr=st.origin==='surv'?st.traits.map(t=>TRAITS.find(x=>x.id===t)).filter(t=>t.id!=='perk').map(t=>`${t.n}: ${t.g} Catch: ${t.b}`).join('\n'):'';
-  const caps=[...pack,...tag].reduce((a,s)=>{const m=s.match(/^(\d+) caps$/);if(m)a+= +m[1];if(s==='2d20 extra caps'&&st.rolls[s]!==undefined)a+=st.rolls[s];return a},0);
+  const caps=capsNow();
   return{name:st.name,origin:o?o.n:'',level:level(),xp:st.xp,xpNext:xpFor(level()+1),special:D.S,
     skills:SK.map(([s,a])=>({name:s,attr:a,tag:isTag(s),rank:rank(s),tn:val(a)+rank(s)})),
     hp:D.hp,hpNow:curHP(),rads:st.rads||0,luckPts:D.luck,defense:D.def,initiative:D.init,melee:D.melee?'+'+D.melee+' CD':'-',carry:D.carry,caps,
