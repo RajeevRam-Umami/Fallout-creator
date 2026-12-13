@@ -18,6 +18,12 @@ button{cursor:pointer}
 :focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 [hidden]{display:none!important}
 .wrap{max-width:1100px;margin:0 auto;padding:0 16px}
+button,.btn,.tagbtn{transition:transform .08s,filter .08s,box-shadow .08s}
+button:active:not(:disabled),label.btn:active{transform:scale(.95);filter:brightness(.88)}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translate(-50%,20px);background:#14213a;color:#fff;border-left:4px solid var(--gold);padding:12px 16px;border-radius:10px;font-weight:600;font-size:15px;max-width:min(92vw,460px);box-shadow:0 6px 24px rgba(0,0,0,.3);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:20}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+body:not(.play) #toast{bottom:calc(84px + env(safe-area-inset-bottom))}
+.stat.flash,.status>div.flash{box-shadow:0 0 0 3px var(--gold)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -243,6 +249,7 @@ th{font-size:13px;color:var(--mute)}
 
 </div></main>
 
+<div id="toast" role="status" aria-live="polite"></div>
 <div class="foot"><div class="wrap"><button class="btn ghost" id="back">Back</button><span class="msg" id="msg"></span><button class="btn gold" id="next">Next</button></div></div>
 
 <script async src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
@@ -510,7 +517,9 @@ function maxHPof(D){return D.hp}
 function luckCur(){const m=d().luck;return Math.max(0,Math.min(m,st.luckCur==null?m:st.luckCur))}
 function curHP(){const D=d();const m=D.hp;return Math.max(0,Math.min(m,st.hpCur==null?m:st.hpCur))}
 function setHP(v){const m=d().hp;st.hpCur=Math.max(0,Math.min(m,v))}
-let invMsg='';
+let invMsg='';let toastT=0;
+function toast(m){const t=document.getElementById('toast');if(!t)return;t.textContent=m;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),2600)}
+function flashStat(i){const el=document.querySelectorAll('.status>div')[i];if(!el)return;el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),700)}
 function useItem(id){
   const i=invList().find(x=>x.id===id);if(!i||!i.it||i.q<1)return;const e=i.it.e,msgs=[],n=i.it.n;
   if(robot()&&!e.robot){invMsg='Robots can’t use food, drink or chems.';return}
@@ -1041,10 +1050,10 @@ document.addEventListener('click',e=>{
   if(D.hp){setHP(curHP()+(+D.hp));invMsg='';all();return}
   if(D.luck){st.luckCur=Math.max(0,Math.min(d().luck,luckCur()+(+D.luck)));all();return}
   if(D.rad){st.rads=Math.max(0,(st.rads||0)+(+D.rad));if(st.hpCur!=null)st.hpCur=Math.min(st.hpCur,d().hp);invMsg='';all();return}
-  if(t.id==='luckfull'){st.luckCur=null;invMsg='Luck Points refilled.';all();return}
-  if(t.id==='hpfull'){st.hpCur=null;invMsg='Back to full HP.';all();return}
-  if(t.id==='endscene'){const gone=FX().filter(f=>f.dur==='this scene'||f.dur==='Brief');gone.forEach(f=>endFx(f.id,true));invMsg=gone.length?'Scene over: '+gone.map(f=>f.n).join(', ')+' wore off.':'Scene over. Nothing wore off.';all();return}
-  if(t.id==='newsession'){st.doses={};invMsg='New session: dose counts reset.';all();return}
+  if(t.id==='luckfull'){const was=luckCur();st.luckCur=null;invMsg='';all();const m=d().luck;toast(was>=m?'Luck Points already full ('+m+').':'Luck Points refilled: '+was+' → '+m+'.');flashStat(2);return}
+  if(t.id==='hpfull'){const was=curHP();st.hpCur=null;invMsg='';all();const m=d().hp;toast(was>=m?'HP already full ('+m+').':'Healed to full: '+was+' → '+m+' HP.'+(st.rads?' Radiation still lowers your max; use RadAway to clear it.':''));flashStat(0);return}
+  if(t.id==='endscene'){const gone=FX().filter(f=>f.dur==='this scene'||f.dur==='Brief');gone.forEach(f=>endFx(f.id,true));invMsg='';all();toast(gone.length?'Scene over: '+gone.map(f=>f.n).join(', ')+' wore off.':'Scene over. No short effects were active.');return}
+  if(t.id==='newsession'){st.doses={};invMsg='';all();toast('New session: dose counts reset.');return}
   if(t.id==='igo'){const n=$('#isel').value,q=Math.max(1,parseInt($('#iqty').value,10)||1);st.invAdd=(st.invAdd||[]).concat([{id:'add:'+Date.now(),n,q}]);invMsg='Added '+q+' × '+n+'.';all();const el=$('#inventory');el&&el.scrollIntoView({block:'start'});return}
   if(t.id==='cgo'){const n=$('#cn_n').value.trim();if(!n){invMsg='Give the item a name.';all();return}st.invAdd=(st.invAdd||[]).concat([{id:'add:'+Date.now(),n,q:Math.max(1,parseInt($('#cn_q').value,10)||1),w:Math.max(0,parseFloat($('#cn_w').value)||0),note:$('#cn_note').value.trim()}]);invMsg='Added '+n+'.';all();return}
   if(D.wrm){st.wadd=(st.wadd||[]).filter(x=>x.id!==D.wrm);all();return}
