@@ -219,6 +219,12 @@ th{font-size:13px;color:var(--mute)}
 <div id="lvl"></div>
 </section>
 
+<section class="step" data-s="7">
+<h2>8. Inventory &amp; status</h2>
+<p class="lede">Your bag, health and anything affecting you right now. Eat, drink or take chems here and the stats bar, resistances, weapon damage and carry weight update straight away.</p>
+<div id="invroom"></div>
+</section>
+
 </div></main>
 
 <div class="foot"><div class="wrap"><button class="btn ghost" id="back">Back</button><span class="msg" id="msg"></span><button class="btn gold" id="next">Next</button></div></div>
@@ -227,7 +233,7 @@ th{font-size:13px;color:var(--mute)}
 <script>
 {
 const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const STEPS=['Origin','S.P.E.C.I.A.L.','Skills','Perk','Gear','Review','Level up'];
+const STEPS=['Origin','S.P.E.C.I.A.L.','Skills','Perk','Gear','Review','Level up','Inventory'];
 const SP=['STR','PER','END','CHA','INT','AGI','LCK'];
 const ATTR={
 STR:['Strength','Raw muscle. Melee and unarmed attacks, lifting and carrying.','More carry weight; STR 7+ adds bonus melee damage dice.'],
@@ -401,11 +407,11 @@ function gearRoom(){
 function d(){
   const S=Object.fromEntries(SP.map(k=>[k,val(k)])),str=S.STR;
   let melee=str>=11?3:str>=9?2:str>=7?1:0; if(has('heavy'))melee++;
-  let carry=robot()?150:150+str*(has('small')?5:10); carry+=25*perkRank('Strong Back');if(robot()&&st.eq)worn().forEach(w=>carry+=w.a.cw||0);
+  let carry=robot()?150:150+str*(has('small')?5:10); carry+=25*perkRank('Strong Back');if(robot()&&st.eq)worn().forEach(w=>carry+=w.a.cw||0);if(!robot())carry+=packBonus(str);carry+=fxSum('carry');const enc=encumbrance(carry);
   const imm=st.origin==='ghoul'||st.origin==='sm'||robot();
   const hpUp=LV().filter(e=>e.hp).length;
-  return{S,hp:S.END+S.LCK+hpUp+perkRank('Life Giver')*S.END,def:S.AGI>=9?2:1,init:S.PER+S.AGI,melee,carry,luck:S.LCK-(has('gift')?1:0),
-    phys:perkRank('Toughness'),energy:perkRank('Refractor'),rad:imm?'Immune':perkRank('Rad Resistance'),poison:(st.origin==='sm'||robot())?'Immune':(hasPerk('Snakeater')?2:0)};
+  return{S,hp:Math.max(0,S.END+S.LCK+hpUp+perkRank('Life Giver')*S.END+fxSum('mhp')-(st.rads||0)),def:S.AGI>=9?2:1,init:enc.lvl===99?0:Math.max(0,S.PER+S.AGI-enc.lvl),enc,melee,carry,luck:S.LCK-(has('gift')?1:0),
+    phys:perkRank('Toughness')+fxDR('p'),energy:perkRank('Refractor')+fxDR('e'),rad:imm?'Immune':perkRank('Rad Resistance')+fxDR('r'),poison:(st.origin==='sm'||robot())?'Immune':(hasPerk('Snakeater')?2:0)};
 }
 // what stops perk p being taken at level lvl (own = ranks already held)
 function perkMiss(p,lvl,own){
@@ -419,6 +425,137 @@ function perkMiss(p,lvl,own){
   return m;
 }
 const reqOk=(r,f,p)=>perkMiss(p,1,0);
+// ---------- inventory: items, health, effects, weight ----------
+// cat: chem | food | drink | tool | other ; w = weight in lbs (0 = under 1 lb)
+// e: hp heal, rh rad heal, irr (CD rolled for rads), mhp max HP, dr {p,e,r}, cd (+CD all attacks), mcd (+CD melee), carry, add (addiction number), alc, cure, dur, note, robot
+const ITEMS=[];
+const it_=(cat,list,def)=>list.forEach(([n,w,e])=>ITEMS.push({n,cat,w,e:Object.assign({},def||{},e||{})}));
+it_('food',[['Baked Bloatfly',0,{hp:6,dr:{r:2},note:'+2 radiation DR'}],['BlamCo Mac and Cheese',0,{hp:4,irr:1}],['Bloatfly Meat',0,{hp:2,irr:1}],['Bloodbug Meat',0,{hp:7,irr:1}],['Bloodbug Steak',0,{hp:10,mhp:3,dur:'until end of next scene'}],['Brahmin Meat',1,{hp:3,irr:1}],['Brain Fungus',0,{hp:3,irr:1}],['Canned Dog Food',0,{hp:3,irr:1}],['Carrot',0,{hp:3,irr:1}],['Cooked Softshell Meat',0,{hp:9,note:'+1 AP at the start of the next scene'}],['Corn',0,{hp:3,irr:1}],['Cram',0,{hp:5,irr:1}],['Crispy Squirrel Bits',0,{hp:6}],['Dandy Boy Apples',0,{hp:3,irr:1}],['Deathclaw Egg',0,{hp:7,irr:1}],['Deathclaw Meat',1,{hp:9,irr:1}],['Deathclaw Omelette',0,{hp:11,note:'If the next scene is combat, regain 1 HP at the start of each turn'}],['Deathclaw Steak',1,{hp:14,note:'Re-roll 1d20 on STR tests',dur:'until end of next scene'}],['Fancy Lads Snack Cakes',0,{hp:3,irr:1}],['Food Paste',0,{hp:7,note:'Re-roll 1d20 on END tests',dur:'until end of next scene'}],['Gourd',1,{hp:3,irr:1}],['Grilled Radroach',0,{hp:5}],['Grilled Radstag',1,{hp:11,carry:25,dur:'until end of next scene'}],['Gum Drops',0,{hp:3,irr:1}],['Iguana Bits',0,{hp:4,irr:1}],['Iguana on a Stick',0,{hp:6}],['Iguana Soup',1,{hp:10}],['InstaMash',0,{hp:4,irr:1}],['Institute Food Packet',0,{hp:5}],['Melon',1,{hp:3,irr:1}],['Mirelurk Cake',0,{hp:12,note:'Can breathe underwater',dur:'until end of next scene'}],['Mirelurk Egg',1,{hp:3,irr:1}],['Mirelurk Egg Omelette',0,{hp:7,note:'Add 2 AP to the group pool now'}],['Mirelurk Meat',0,{hp:6,irr:1}],['Mirelurk Queen Steak',1,{hp:14,note:'END tests 1 easier',dur:'until end of next scene'}],['Mole Rat Chunks',0,{hp:7,note:'+1 max AP in the group pool'}],['Mole Rat Meat',0,{hp:5,irr:1}],['Mongrel Dog Meat',0,{hp:4,irr:1}],['Mutant Hound Chops',0,{hp:8,rh:2}],['Mutant Hound Meat',0,{hp:5,irr:1}],['Mutfruit',0,{hp:3,irr:1}],['Mutt Chops',0,{hp:6}],['Noodle Cup',0,{hp:6}],['Perfectly Preserved Pie',0,{hp:5}],['Pork ’n’ Beans',0,{hp:4,irr:1}],['Potato Crisps',0,{hp:3,irr:1}],['Potted Meat',1,{hp:6,irr:2}],['Queen Mirelurk Meat',0,{hp:10,irr:1,note:'Re-roll 1d20 on END tests',dur:'until end of next scene'}],['Radroach Meat',0,{hp:4,irr:1}],['Radscorpion Egg',0,{hp:6,irr:1}],['Radscorpion Egg Omelette',0,{hp:9,cure:1}],['Radscorpion Meat',1,{hp:9,irr:1}],['Radscorpion Steak',1,{hp:12,dr:{e:2},dur:'until end of next scene'}],['Radstag Meat',1,{hp:8,irr:1}],['Radstag Stew',1,{hp:12,dr:{e:3},dur:'until end of next scene'}],['Razorgrain',0,{hp:3,irr:1}],['Ribeye Steak',1,{hp:10}],['Roasted Mirelurk Meat',0,{hp:8,note:'+1 AP at the start of the next scene'}],['Salisbury Steak',0,{hp:5,irr:1}],['Silt Bean',0,{hp:3,irr:1}],['Softshell Mirelurk Meat',0,{hp:6,irr:1}],['Squirrel Bits',0,{hp:4,irr:1}],['Squirrel on a Stick',0,{hp:7}],['Squirrel Stew',1,{hp:10}],['Stingwing Filet',0,{hp:11,note:'Re-roll 1d20 on PER tests',dur:'until end of next scene'}],['Stingwing Meat',0,{hp:8,irr:1}],['Sugar Bombs',0,{hp:4,irr:1,note:'+1 AP at the start of the next scene'}],['Sweet Roll',0,{hp:4,irr:1}],['Tarberry',0,{hp:3,irr:1}],['Tato',0,{hp:3,irr:1}],['Vegetable Soup',1,{hp:7,dr:{r:2},dur:'until end of next scene'}],['Yao Guai Meat',1,{hp:9,irr:1}],['Yao Guai Ribs',1,{hp:13,dr:{p:2},dur:'until end of next scene'}],['Yao Guai Roast',1,{hp:14,mcd:2,dur:'until end of next scene'}],['Yum-Yum Deviled Eggs',0,{hp:4,irr:1}]],{dur:'this scene'});
+it_('drink',[['Beer',1,{alc:1}],['Blood Pack',0,{hp:3}],['Bourbon',1,{alc:1,note:'Re-roll 1d20 on END tests'}],['Brahmin Milk',0,{hp:1,rh:2}],['Dirty Wastelander',1,{alc:1,note:'STR tests 1 easier, INT tests 2 harder (in total)'}],['Dirty Water',0,{hp:2,irr:1}],['Glowing Blood Pack',0,{hp:4,dr:{r:5}}],['Irradiated Blood',0,{hp:3,irr:2}],['Melon Juice',0,{hp:3,note:'Heal 1 HP at the start of each turn'}],['Moonshine',0,{alc:1,mhp:2}],['Mutfruit Juice',0,{hp:3,note:'Re-roll 1d20 on AGI tests'}],['Nuka-Cherry',1,{hp:3,irr:1,note:'Gain 2 AP now'}],['Nuka-Cola',1,{hp:2,irr:1,note:'Gain 1 AP now'}],['Nuka-Cola Quantum',1,{hp:10,irr:1,note:'Gain 5 AP now'}],['Purified Water',0,{hp:3}],['Refreshing Beverage',1,{hp:11,rh:10,cure:1}],['Rum',1,{alc:1,note:'Re-roll 1d20 on AGI tests'}],['Tarberry Juice',0,{hp:3,note:'Gain 6 AP now'}],['Tato Juice',0,{hp:3,note:'Group AP pool can hold 1 more AP'}],['Vodka',1,{hp:2,alc:1}],['Whiskey',1,{alc:1,note:'Re-roll up to two d20s on STR tests (in total)'}],['Wine',1,{alc:1,note:'Gain 1 AP now'}]],{dur:'this scene'});
+it_('chem',[['Addictol',0,{cure:1,dur:'Instant'}],['Antibiotics',0,{note:'Cures all illnesses',dur:'Instant'}],['Berry Mentats',0,{add:2,note:'INT tests 2 easier'}],['Buffjet',0,{add:1,mhp:4,note:'STR and END tests 1 easier; gain 3 AP now; extra actions cost 1 less AP',dur:'Brief'}],['Buffout',0,{add:2,mhp:3,note:'Re-roll 1d20 on STR and END tests'}],['Bufftats',0,{add:1,mhp:4,note:'STR, PER and END tests 1 easier'}],['Calmex',0,{add:1,note:'Re-roll 1d20 on PER and AGI tests; +2 CD sneak attack damage'}],['Daddy-O',0,{add:1,note:'PER and INT tests 1 easier, CHA tests 1 harder'}],['Day Tripper',0,{add:1,note:'CHA and LCK tests 1 easier, STR tests 1 harder'}],['Fury',0,{add:1,dr:{p:3},mcd:3,note:'PER tests 2 harder'}],['Grape Mentats',0,{add:2,note:'CHA tests 2 easier; re-roll 1d20 on Barter'}],['Healing Salve',0,{hp:2,dur:'Instant'}],['Jet',0,{add:2,note:'Extra actions cost 1 less AP',dur:'Brief'}],['Jet Fuel',0,{add:1,note:'Gain 1 free AP at the start of each turn'}],['Med-X',0,{add:2,dr:{p:3}}],['Mentats',0,{add:3,note:'Re-roll 1d20 on PER and INT tests'}],['Orange Mentats',0,{add:2,note:'PER tests 2 easier; Aim lets you re-roll one more d20'}],['Overdrive',0,{add:1,cd:3,note:'May re-roll up to 3 CD per damage roll'}],['Psycho',0,{add:2,cd:2,dr:{p:3}}],['Psycho Jet',0,{add:1,cd:2,dr:{p:4},note:'Gain 4 AP now',dur:'Brief'}],['Psychobuff',0,{add:1,cd:2,mhp:4,note:'STR and END tests 1 easier'}],['Psychotats',0,{add:1,cd:2,dr:{p:2},note:'PER tests 1 easier'}],['Rad-X',0,{dr:{r:6}}],['Rad-X (Diluted)',0,{dr:{r:3}}],['RadAway',0,{rh:4,dur:'Instant'}],['RadAway (Diluted)',0,{rh:2,dur:'Instant'}],['Skeeto Spit',0,{mhp:2}],['Stimpak',0,{hp:4,dur:'Instant',note:'Or treat one injury instead'}],['Stimpak (Diluted)',0,{hp:2,dur:'Instant'}],['Super Stimpak',0,{hp:8,dur:'Instant',note:'Or treat up to two injuries'}],['Ultra Jet',0,{add:3,note:'Gain 6 AP now; extra actions cost 1 less AP',dur:'Brief'}],['X-Cell',0,{add:1,note:'First extra d20 bought on every test is free'}]],{dur:'Lasting'});
+it_('other',[['Robot Repair Kit',0,{hp:4,robot:1,dur:'Instant'}],['Stealth Boy',1,{note:'Invisibility (see core p.170)',dur:'this scene'}],['Stimpak Diffuser',1,{hp:4,note:'Heals everyone within Close range',dur:'Instant'}]]);
+it_('tool',[['Backpack, Large',0,{pack:10}],['Backpack, Small',0,{pack:5}],['Bobby Pin',0,{note:'Lockpick tests 1 easier (min 1); breaks on a complication'}],['Deluxe Toolkit',20,{note:'Repair tests 1 easier; workbench repairs possible at +1 difficulty'}],['Doctor’s Bag',10,{note:'Medicine tests 1 easier; long-term care for 2 more patients'}],['Electronic Lockpicker',4,{note:'Lockpick tests 2 easier; ignore first complication'}],['First Aid Kit',4,{note:'First Aid heals +2 HP on a success'}],['Flashlight',2,{note:'Bright light in one zone within Medium range'}],['Geiger Counter',8,{note:'PER + Survival (diff 1) to detect radiation'}],['Holotags',0,{}],['Holotape Player',3,{}],['Lantern',3,{note:'Bright light in Close range, dim to Medium'}],['Lock Pick Set',2,{note:'Lockpick tests 1 easier; breaks after 3 complications'}],['Multi-Tool',1,{note:'Repair tests 1 easier'}],['Pack Brahmin',0,{note:'Carries heavy loads; produces milk and fertilizer'}],['Pip-Boy',0,{note:'Wrist computer (see core book)'}],['Radio',2,{}],['Signal Flare',0,{note:'Bright light in Close range for one scene; single use'}],['Torch',1,{note:'Bright light in Close range for one scene'}]]);
+const ITN=n=>ITEMS.find(x=>x.n===n);
+const ICAT={chem:'Chems',food:'Food',drink:'Drinks',other:'Other consumables',tool:'Tools & utility'};
+// weights of weapons and apparel (lbs; 0 = under 1 lb)
+const WW={'.44 Pistol':4,'10mm Pistol':4,'Flare Gun':2,'Assault Rifle':13,'Combat Rifle':11,'Gauss Rifle':16,'Hunting Rifle':10,'Submachine Gun':12,'Combat Shotgun':11,'Double-Barrel Shotgun':9,'Pipe Bolt-Action':3,'Pipe Gun':2,'Pipe Revolver':4,'Railway Rifle':14,'Syringer':6,'Institute Laser':4,'Laser Musket':13,'Laser Pistol':4,'Plasma Gun':4,'Gamma Gun':3,'Fat Man':31,'Flamer':16,'Gatling Laser':19,'Heavy Incinerator':20,'Junk Jet':30,'Minigun':27,'Missile Launcher':21,'Sword':3,'Combat Knife':1,'Machete':2,'Ripper':6,'Shishkebab':3,'Switchblade':1,'Baseball Bat':3,'Aluminum Baseball Bat':2,'Board':3,'Lead Pipe':3,'Pipe Wrench':2,'Pool Cue':1,'Rolling Pin':1,'Baton':2,'Sledgehammer':12,'Super Sledge':20,'Tire Iron':2,'Walking Cane':2,'Boxing Glove':1,'Deathclaw Gauntlet':10,'Knuckles':0,'Power Fist':4,'Throwing Knives':0,'Tomahawk':0,'Javelin':4,'Baseball Grenade':1,'Frag Grenade':0,'Molotov Cocktail':1,'Nuka Grenade':1,'Plasma Grenade':0,'Pulse Grenade':0,'Bottlecap Mine':1,'Frag Mine':1};
+const AW={'Brotherhood of Steel Uniform':2,'Casual Clothing':2,'Harness':1,'Military Fatigues':3,'Road Leathers':1,'Tough Clothing':3,'Vault Jumpsuit':1,'Brotherhood of Steel Fatigues':4,'Brotherhood Scribe’s Armor':4,'Cage Armor':33,'Drifter Outfit':10,'Engineer’s Armor':2,'Formal Clothing':2,'Hazmat Suit':5,'Heavy Coat':2,'Hides':4,'Lab Coat':2,'Spike Armor':17,'Utility Coveralls':2,'Army Helmet':3,'Brotherhood of Steel Hood':0,'Brotherhood Scribe’s Hat':0,'Casual Hat':0,'Formal Hat':0,'Gas Mask':3,'Hard Hat':0,'Hood or Cowl':2,'Sack Hood':1,'Welder’s Visor':4,
+'Raider Chest Piece':7,'Raider Leg':3,'Raider Arm':3,'Sturdy Raider Chest Piece':12,'Sturdy Raider Leg':7,'Sturdy Raider Arm':7,'Heavy Raider Chest Piece':17,'Heavy Raider Leg':10,'Heavy Raider Arm':10,
+'Leather Chest Piece':5,'Leather Leg':2,'Leather Arm':2,'Sturdy Leather Chest Piece':10,'Sturdy Leather Leg':5,'Sturdy Leather Arm':5,'Heavy Leather Chest Piece':15,'Heavy Leather Leg':7,'Heavy Leather Arm':7,
+'Metal Helmet':3,'Metal Chest Piece':6,'Metal Leg':3,'Metal Arm':3,'Sturdy Metal Helmet':8,'Sturdy Metal Chest Piece':16,'Sturdy Metal Leg':8,'Sturdy Metal Arm':8,'Heavy Metal Helmet':12,'Heavy Metal Chest Piece':23,'Heavy Metal Leg':12,'Heavy Metal Arm':12,
+'Combat Helmet':4,'Combat Chest Piece':8,'Combat Leg':2,'Combat Arm':2,'Sturdy Combat Helmet':5,'Sturdy Combat Chest Piece':12,'Sturdy Combat Leg':5,'Sturdy Combat Arm':5,'Heavy Combat Helmet':7,'Heavy Combat Chest Piece':16,'Heavy Combat Leg':7,'Heavy Combat Arm':7,
+'Synth Helmet':3,'Synth Chest Piece':7,'Synth Leg':3,'Synth Arm':3,'Sturdy Synth Helmet':7,'Sturdy Synth Chest Piece':12,'Sturdy Synth Leg':7,'Sturdy Synth Arm':7,'Heavy Synth Helmet':10,'Heavy Synth Chest Piece':17,'Heavy Synth Leg':10,'Heavy Synth Arm':10,
+'Vault-Tec Security Helmet':2,'Vault-Tec Security Armor':8};
+// kit lines -> inventory items
+const KIT_SKIP=/armor|armour|clothing|lab coat|jumpsuit|fatigues|\bhood\b|\bhat\b|outfit|harness|plating|^arm:|pistol|rifle|\bgun\b|knife|machete|\bbat\b|pipe|wrench|cue|rolling pin|baton|tire iron|knuckles|switchblade|^board$|molotov|grenade|throwing|tomahawk|rounds|fusion cell|flamer fuel|caps$|trinket|^\d+ \+ \d+ cd shots/i;
+function itemRe(n){const b=n.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g,'\\$&');return new RegExp('(^|[^a-z])'+b+'(s|es)?([^a-z]|$)','i')}
+function invKit(){
+  const {pack,tag}=itemsFor(),out={};
+  const add=(n,q,un)=>{out[n]=out[n]||{q:0,un:false};out[n].q+=q;if(un)out[n].un=true};
+  [...pack,...tag].forEach(line=>{if(/^Wares:/.test(line)){add('custom:'+line,1,false);return}line.split(/, | \+ (?![0-9]+ CD)/).forEach(part=>{
+    const p=part.trim();if(!p)return;
+    const m=ITEMS.filter(x=>itemRe(x.n).test(p)).sort((a,b)=>b.n.length-a.n.length)[0];
+    if(m){const a=/(\d+) \+ (\d+) CD/.test(p)?amtOf(line):{n:+((p.match(/(\d+)/)||[])[1]||1),unrolled:false};add(m.n,a.n,a.unrolled);return}
+    if(KIT_SKIP.test(p))return;
+    if(/^(\d+) caps$/.test(p)||/^personal trinket$/i.test(p)||/^2d20 extra caps$/.test(p))return;
+    add('custom:'+p,1,false)})});
+  return out;
+}
+function invList(){
+  const K=invKit(),L=[];
+  Object.entries(K).forEach(([n,v])=>{const id='kit:'+n;const custom=n.startsWith('custom:');L.push({id,n:custom?n.slice(7):n,it:custom?null:ITN(n),base:v.q,un:v.un,kit:1})});
+  (st.invAdd||[]).forEach(x=>L.push({id:x.id,n:x.n,it:ITN(x.n)||null,base:x.q,w:x.w,note:x.note}));
+  return L.map(i=>({...i,q:Math.max(0,i.base+((st.invAdj||{})[i.id]||0))}));
+}
+const iw=i=>i.it?i.it.w:(+i.w||0);
+function weightInfo(){
+  let items=0,weap=0,app=0;const seen=new Set();
+  invList().forEach(i=>items+=iw(i)*i.q);
+  winv().forEach(i=>{if(RW[i.n]||i.n==='Unarmed Strike')return;const sk=W[i.n][0];if(['Throwing','Explosives'].includes(sk)){if(seen.has(i.n))return;seen.add(i.n);weap+=(WW[i.n]||0)*ammoCount(i.n)}else weap+=WW[i.n]||0});
+  inv().forEach(i=>app+=AW[i.a.n]||0);
+  return{items,weap,app,total:items+weap+app};
+}
+// active effects (fx) from consumables
+const FX=()=>st.fx||[];
+const fxSum=k=>FX().reduce((a,f)=>a+(f[k]||0),0);
+const fxDR=k=>FX().reduce((a,f)=>a+((f.dr||{})[k]||0),0);
+const packBonus=str=>{const b=invList().filter(i=>i.it&&i.it.e.pack&&i.q>0&&(st.tooleq||{})[i.id]!==false).map(i=>i.it.e.pack);return b.length?Math.max(...b)*str:0};
+function encumbrance(carry){
+  const w=weightInfo().total,over=w-carry;
+  if(over<=0)return{lvl:0,w,over:0,txt:''};
+  if(w>=carry*2)return{lvl:99,w,over,txt:'Carrying twice your carry weight: you can’t move, automatically fail STR and AGI tests, and Initiative is 0.'};
+  const lvl=1+Math.floor(over/50);
+  return{lvl,w,over,txt:`Over-encumbered: STR and AGI tests +${lvl} difficulty, no Sprint, Initiative −${lvl}.`};
+}
+function maxHPof(D){return D.hp}
+function curHP(){const D=d();const m=D.hp;return Math.max(0,Math.min(m,st.hpCur==null?m:st.hpCur))}
+function setHP(v){const m=d().hp;st.hpCur=Math.max(0,Math.min(m,v))}
+let invMsg='';
+function useItem(id){
+  const i=invList().find(x=>x.id===id);if(!i||!i.it||i.q<1)return;const e=i.it.e,msgs=[],n=i.it.n;
+  if(robot()&&!e.robot){invMsg='Robots can’t use food, drink or chems.';return}
+  if(!robot()&&e.robot){invMsg='Robot repair kits only work on robots (or Power Armor).';return}
+  const before=curHP();
+  // apply lasting effects first (max HP raises current too)
+  const keep=(e.mhp||e.dr||e.cd||e.mcd||e.carry||e.note)&&e.dur!=='Instant';
+  if(keep){const old=FX().find(f=>f.n===n);if(old)endFx(old.id,true);
+    st.fx=FX().concat([{id:'fx'+Date.now(),n,dur:e.dur||'',mhp:e.mhp||0,dr:e.dr||null,cd:e.cd||0,mcd:e.mcd||0,carry:e.carry||0,note:e.note||''}]);
+    if(e.mhp){st.hpCur=before+e.mhp;msgs.push('+'+e.mhp+' max HP')}
+    if(e.dr)Object.entries(e.dr).forEach(([k,v])=>msgs.push('+'+v+' '+{p:'physical',e:'energy',r:'radiation'}[k]+' DR'));if(e.cd)msgs.push('+'+e.cd+' CD to all attacks');if(e.mcd)msgs.push('+'+e.mcd+' CD to melee');if(e.carry)msgs.push('+'+e.carry+' lb carry weight');if(e.note&&!e.mhp&&!e.dr&&!e.cd&&!e.mcd&&!e.carry)msgs.push(e.note)}
+  let heal=e.hp||0;if(e.alc&&hasPerk('Party Boy / Party Girl'))heal+=2;
+  if(heal){const c=curHP();setHP(c+heal);const g=curHP()-c;msgs.push(g?'healed '+g+' HP':'HP already full')}
+  if(e.rh){const r=st.rads||0;st.rads=Math.max(0,r-e.rh);msgs.push('removed '+(r-st.rads)+' radiation')}
+  if(e.irr){const imm=st.origin==='ghoul'||st.origin==='sm';let fx=0;for(let k=0;k<e.irr;k++){const r=1+Math.floor(Math.random()*6);if(r>=5)fx++}
+    if(fx&&!imm&&!(hasPerk('Lead Belly')&&perkRank('Lead Belly')>1)){st.rads=(st.rads||0)+fx;msgs.push('irradiated: took '+fx+' radiation (rolled '+e.irr+' CD)')}else msgs.push(imm&&fx?'irradiated, but you’re immune':'irradiated: rolled '+e.irr+' CD, no radiation')}
+  if(e.cure){st.addict=[];msgs.push('cured all addictions')}
+  const addN=e.alc?2:e.add;
+  if(addN&&!(e.alc&&hasPerk('Party Boy / Party Girl'))){
+    const key=e.alc?'Alcohol':n;st.doses=st.doses||{};st.doses[key]=(st.doses[key]||0)+1;
+    const res=perkRank('Chem Resistant');const dice=Math.max(0,st.doses[key]-(e.alc?0:res));
+    let fx=0;for(let k=0;k<dice;k++){if(1+Math.floor(Math.random()*6)>=5)fx++}
+    if(!e.alc&&res>=2)msgs.push('Chem Resistant: no addiction roll');
+    else if(fx>=addN){st.addict=[...new Set([...(st.addict||[]),key])];msgs.push('ADDICTED to '+key+' (rolled '+dice+' CD, '+fx+' Effects)')}
+    else msgs.push('addiction roll '+dice+' CD: '+fx+' Effect'+(fx===1?'':'s')+' (needs '+addN+')')}
+  if(e.note&&!keep)msgs.push(e.note);
+  st.invAdj=st.invAdj||{};st.invAdj[id]=(st.invAdj[id]||0)-1;
+  invMsg=n+': '+(msgs.join('; ')||'used')+'.';
+}
+function endFx(fid,silent){const f=FX().find(x=>x.id===fid);if(!f)return;st.fx=FX().filter(x=>x.id!==fid);if(f.mhp){const m=d().hp;if(st.hpCur!=null&&st.hpCur>m)st.hpCur=m}if(!silent)invMsg=f.n+' wore off.'}
+function invRoom(){
+  if(!O()){return'<p class="note">Create your character first (step 1).</p>'}
+  const L=invList(),D=d(),W_=weightInfo(),enc=encumbrance(D.carry),cur=curHP(),rob=robot();
+  const opts=Object.keys(ICAT).map(c=>`<optgroup label="${ICAT[c]}">${ITEMS.filter(x=>x.cat===c).map(x=>`<option>${esc(x.n)}</option>`).join('')}</optgroup>`).join('');
+  const eff=x=>{const e=x.e,o=[];if(e.hp)o.push('+'+e.hp+' HP');if(e.rh)o.push('−'+e.rh+' rads');if(e.mhp)o.push('+'+e.mhp+' max HP');if(e.dr)Object.entries(e.dr).forEach(([k,v])=>o.push('+'+v+' '+{p:'physical',e:'energy',r:'radiation'}[k]+' DR'));if(e.cd)o.push('+'+e.cd+' CD all attacks');if(e.mcd)o.push('+'+e.mcd+' CD melee');if(e.carry)o.push('+'+e.carry+' lb carry');if(e.pack)o.push('+'+e.pack+'×STR carry');if(e.note)o.push(e.note);if(e.cure)o.push('cures addictions');if(e.irr)o.push('irradiated');if(e.alc)o.push('alcoholic');if(e.add)o.push('addictive '+e.add);return o.join(' · ')};
+  const row=i=>{const x=i.it,cons=x&&x.cat!=='tool',tool=x&&x.cat==='tool',can=cons&&i.q>0&&(rob?x.e.robot:!x.e.robot);const teq=tool&&(st.tooleq||{})[i.id]!==false;
+    return `<tr><td><b>${esc(i.n)}</b>${i.un?' <span class="tn">(roll dice in Gear)</span>':''}<br><span class="tn">${x?esc(ICAT[x.cat])+(x.e.dur&&cons?' · '+esc(x.e.dur):'')+' · '+esc(eff(x)||'—'):esc(i.note||'Custom item')} · ${iw(i)?iw(i)+' lb':'<1 lb'}</span></td>
+    <td style="white-space:nowrap"><span class="stepper"><button data-iq="${esc(i.id)}" data-v="-1" ${i.q<=0?'disabled':''} aria-label="One fewer ${esc(i.n)}">−</button><output>${i.q}</output><button data-iq="${esc(i.id)}" data-v="1" aria-label="One more ${esc(i.n)}">+</button></span></td>
+    <td>${cons?`<button class="btn" style="min-height:40px;padding:0 14px" data-use="${esc(i.id)}" ${can?'':'disabled'}>${x.cat==='food'?'Eat':x.cat==='drink'?'Drink':'Use'}</button>`:''}${tool&&(x.e.pack||x.e.note)?`<label style="display:flex;gap:6px;align-items:center;font-size:14px"><input type="checkbox" data-teq="${esc(i.id)}" ${teq?'checked':''} style="width:22px;height:22px">Equipped</label>`:''}${i.kit?'':` <button class="tagbtn" data-irm="${esc(i.id)}">Remove</button>`}</td></tr>`};
+  const groups=['chem','food','drink','other','tool'].map(c=>{const r=L.filter(i=>i.it&&i.it.cat===c&&(i.q>0||!i.kit));return r.length?`<tr><th colspan="3">${ICAT[c]}</th></tr>`+r.map(row).join(''):''}).join('')+(L.some(i=>!i.it)?`<tr><th colspan="3">Other gear</th></tr>`+L.filter(i=>!i.it).map(row).join(''):'');
+  const fx=FX(),ad=st.addict||[];
+  const pct=Math.min(100,W_.total/Math.max(1,D.carry)*100);
+  return `<div class="row2">
+  <div class="card"><h3>Health</h3>
+    <div class="wrow"><div><span class="tn">Current HP</span><span class="stepper"><button data-hp="-1" aria-label="Lose 1 HP">−</button><output style="font-size:34px">${cur}</output><button data-hp="1" aria-label="Heal 1 HP">+</button></span><span class="tn">of ${D.hp} max</span></div>
+    <div><span class="tn">Radiation taken</span><span class="stepper"><button data-rad="-1" aria-label="Remove 1 radiation">−</button><output style="font-size:34px">${st.rads||0}</output><button data-rad="1" aria-label="Add 1 radiation">+</button></span><span class="tn">each point lowers max HP</span></div></div>
+    <div class="tools"><button class="btn ghost" id="hpfull">Full heal</button><button class="btn ghost" id="endscene">End scene</button></div>
+    <p class="tn">End scene clears effects that last “this scene” or are Brief. Effects lasting until the end of the next scene, and Lasting chems, end when you tap End on them.</p></div>
+  <div class="card"><h3>Carry weight</h3><b class="big">${Math.round(W_.total*10)/10} / ${D.carry} lb</b><div class="prog"><i style="width:${pct}%;${enc.lvl?'background:var(--bad)':''}"></i></div>
+    <p class="tn">Items ${W_.items} lb · weapons ${W_.weap} lb · armour & clothing ${W_.app} lb. Items under 1 lb count as nothing. Ammo and mod weights aren’t counted.</p>
+    ${enc.lvl?`<p class="note" style="color:var(--bad)"><b>${esc(enc.txt)}</b></p>`:'<p class="tn">Not encumbered.</p>'}</div></div>
+  <div class="card" style="margin:12px 0"><h3>Active effects</h3>
+    ${fx.length?`<ul class="items">${fx.map(f=>`<li><b>${esc(f.n)}</b> <span class="tn">(${esc(f.dur||'until ended')})</span>: ${esc([f.mhp?'+'+f.mhp+' max HP':'',f.dr?Object.entries(f.dr).map(([k,v])=>'+'+v+' '+{p:'physical',e:'energy',r:'radiation'}[k]+' DR').join(', '):'',f.cd?'+'+f.cd+' CD to attacks':'',f.mcd?'+'+f.mcd+' CD melee':'',f.carry?'+'+f.carry+' lb carry':'',f.note].filter(Boolean).join(' · '))} <button class="tagbtn" data-endfx="${esc(f.id)}">End</button></li>`).join('')}</ul>`:'<p class="tn">None. Chems, food and drinks with lasting effects show here and update your stats, weapons and resistances.</p>'}
+    ${ad.length?`<p><b style="color:var(--bad)">Addicted:</b> ${ad.map(a=>`${esc(a)} <button class="tagbtn" data-unadd="${esc(a)}">Cured</button>`).join(' ')}</p><p class="tn">Addiction effects are in each chem’s description in the core book (p.164–170).</p>`:''}
+    ${st.doses&&Object.keys(st.doses).length?`<p class="tn">Doses this session: ${esc(Object.entries(st.doses).map(([k,v])=>k+' ×'+v).join(', '))} <button class="tagbtn" id="newsession">New session</button></p>`:''}
+  </div>
+  ${invMsg?`<p class="note" role="status">${esc(invMsg)}</p>`:''}
+  <div class="card" id="inventory"><h3>Inventory</h3>
+  <p class="tn">${rob?'As a robot you can’t eat, drink or take chems, but robot repair kits work on you.':'Eating, drinking and chems apply their effects for you: healing, radiation, irradiated food rolls, addiction rolls and stat changes. Only one food item and one drink per scene.'} Tick tools as equipped to apply them (backpacks raise carry weight).</p>
+  <div class="scroll"><table class="inv">${groups||'<tr><td>No items yet.</td></tr>'}</table></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><select id="isel" aria-label="Item to add" style="flex:1 1 220px">${opts}</select><input type="number" id="iqty" min="1" value="1" aria-label="Quantity" style="width:80px"><button class="btn" id="igo">Add</button></div>
+  <details style="margin-top:8px"><summary class="tn" style="cursor:pointer">Add something not on the list</summary><div class="row2" style="margin-top:8px"><input type="text" id="cn_n" placeholder="Item name"><div style="display:flex;gap:8px"><input type="number" id="cn_q" min="1" value="1" aria-label="Quantity" style="width:80px"><input type="number" id="cn_w" min="0" step="0.5" placeholder="Weight lb" aria-label="Weight in lb" style="width:110px"></div></div><input type="text" id="cn_note" placeholder="Note (optional)" style="margin-top:8px"><button class="btn" id="cgo" style="margin-top:8px">Add custom item</button></details>
+  </div>`;
+}
+
 // ---------- errata notes ----------
 const ERR={
 gunnut:['April 2021','Gun Nut has 4 ranks, not 3 as first printed.'],
@@ -445,13 +582,13 @@ const it=(k,id)=>{const key=k+'|'+(id||'');return ERR[k]&&(st.info||{})[key]?`<s
 const ibs=(ks,id)=>(ks||[]).map(k=>ib(k,id)).join('');const its=(ks,id)=>(ks||[]).map(k=>it(k,id)).join('');
 // ---------- render ----------
 function bar(){
-  const D=d(), items=[['Max HP',D.hp,'END + LCK'],['Defense',D.def,'How hard you are to hit'],['Initiative',D.init,'PER + AGI'],['Carry',D.carry+' lb','150 + STR × 10'],['Melee bonus',D.melee?'+'+D.melee+' CD':'—','From STR 7+'],['Luck Points',D.luck,'Spend on re-rolls']];
+  const D=d(), items=[['HP',(st.hpCur!=null||st.rads)?curHP()+'/'+D.hp:D.hp,'Current / max HP (END + LCK)'],['Defense',D.def,'How hard you are to hit'],['Initiative',D.init,'PER + AGI'],['Carry',D.enc.lvl?Math.round(D.enc.w)+'/'+D.carry+' lb':D.carry+' lb',D.enc.lvl?D.enc.txt:'150 + STR × 10'],['Melee bonus',D.melee?'+'+D.melee+' CD':'—','From STR 7+'],['Luck Points',D.luck,'Spend on re-rolls']];
   $('#bar').innerHTML=items.map(([l,v,t])=>`<div class="stat" title="${esc(t)}"><b>${esc(v)}</b><span>${l}</span></div>`).join('');
 }
 function steps(){
   $('#steps').innerHTML=STEPS.map((s,i)=>`<button data-go="${i}" class="${i===st.step?'on':''} ${i<st.step?'done':''}">${i+1}. ${s}</button>`).join('');
   document.querySelectorAll('.step').forEach(e=>e.classList.toggle('on',+e.dataset.s===st.step));
-  $('#back').disabled=st.step===0; $('#next').textContent=st.step===6?'Start over':st.step===5?'Level up':'Next';$('#next').className=st.step===6?'btn ghost':'btn gold';
+  $('#back').disabled=st.step===0; $('#next').textContent=st.step===7?'Start over':st.step===5?'Level up':st.step===6?'Inventory':'Next';$('#next').className=st.step===7?'btn ghost':'btn gold';
   $('#msg').textContent=problems(st.step)[0]||'';
 }
 function origins(){
@@ -658,8 +795,10 @@ function wcalc(i){
   if(hasPerk('Piercing Strike')&&(sk==='Unarmed'||BLADED.includes(n)))addE('Piercing','Piercing Strike');
   if(hasPerk('Shotgun Surgeon')&&SHOTGUN.includes(n))addE('Piercing','Shotgun Surgeon');
   if(hasPerk('Demolition Expert')&&q.includes('Blast'))addE('Vicious','Demolition Expert');
+  FX().forEach(f=>{if(f.cd)parts.push([f.cd,f.n]);if(f.mcd&&melee)parts.push([f.mcd,f.n])});
   const total=parts.reduce((x,[v])=>x+v,0);
   const sit=[];const P=(p,t)=>hasPerk(p)&&sit.push(p+': '+t);
+  if(FX().some(f=>f.n==='Calmex'))sit.push('Calmex: +2 CD on sneak attacks');
   if(melee){P('Ninja','+2 CD on sneak attacks');P('Blitz','re-roll 1d20 if you moved into reach this turn');P('Slayer','spend 1 Luck to make a hit a critical');P('Adrenalin Rush','count STR as 10 while hurt');if(sk==='Unarmed')P('Paralyzing Palm','aimed strikes gain Stun')}
   if(ranged){P('Center Mass','torso shots at no penalty, re-roll 1d20');P('Awareness','Aim at a close target: next attack +Piercing 1');P('Concentrated Fire','re-roll up to 3 CD when spending extra ammo');P('Gun Fu','spend AP + ammo to hit extra targets');P('Quick Hands','2 AP for +2 Fire Rate');if(q.includes('Suppressed'))P('Mister Sandman','+2 CD on sneak attacks');if(th&&q.includes('Accurate'))P('Sniper','Aim to pick hit location free');if(q.some(x=>/Thrown/.test(x)))P('Heave Ho!','1 AP for one more range step')}
   P('Steady Aim','Aim for extra re-rolls');P('Finesse','once per fight re-roll all damage dice');P('Better Criticals','spend 1 Luck to make a hit a critical');P('Nerd Rage!','+'+pr('Nerd Rage!')+' CD below ¼ HP');P('Black Widow / Lady Killer','+1 CD vs your chosen gender');P('Entomologist','+Piercing 1 vs insects');P('Hunter','Vicious vs mutated animals');
@@ -832,7 +971,7 @@ function luClick(t){
   if(D.ltg){lu.tagp=lu.tagp===D.ltg?null:D.ltg;return 1}
   return 0;
 }
-function all(){syncKit();if(st.tags.length>tagMax())st.tags.length=tagMax();if(!has('gift'))st.gifted=[];if(st.perks.length>perkMax())st.perks.length=perkMax();bar();steps();origins();special();skills();perks();gear();if(st.step===5)review();if(st.step===6)levelUp();save()}
+function all(){syncKit();if(st.tags.length>tagMax())st.tags.length=tagMax();if(!has('gift'))st.gifted=[];if(st.perks.length>perkMax())st.perks.length=perkMax();bar();steps();origins();special();skills();perks();gear();if(st.step===5)review();if(st.step===6)levelUp();if(st.step===7)$('#invroom').innerHTML=invRoom();save()}
 
 // ---------- events ----------
 document.addEventListener('click',e=>{
@@ -861,6 +1000,18 @@ document.addEventListener('click',e=>{
   if(D.amd){setAmmo(D.amd,ammoCount(D.amd)+(+D.v));all();return}
   if(t.id==='amundo'){const l=st.lastShot;if(l){setAmmo(l.t,ammoCount(l.t)+l.cost);st.lastShot=null;wmsg={}}all();return}
   if(t.id==='amreset'){st.ammoAdj={};st.lastShot=null;wmsg={};all();return}
+  if(D.use){useItem(D.use);all();return}
+  if(D.iq){const i=invList().find(x=>x.id===D.iq);if(i){st.invAdj=st.invAdj||{};if(!(+D.v<0&&i.q<=0))st.invAdj[D.iq]=(st.invAdj[D.iq]||0)+(+D.v)}all();return}
+  if(D.irm){st.invAdd=(st.invAdd||[]).filter(x=>x.id!==D.irm);all();return}
+  if(D.endfx){endFx(D.endfx);all();return}
+  if(D.unadd){st.addict=(st.addict||[]).filter(x=>x!==D.unadd);all();return}
+  if(D.hp){setHP(curHP()+(+D.hp));invMsg='';all();return}
+  if(D.rad){st.rads=Math.max(0,(st.rads||0)+(+D.rad));if(st.hpCur!=null)st.hpCur=Math.min(st.hpCur,d().hp);invMsg='';all();return}
+  if(t.id==='hpfull'){st.hpCur=null;invMsg='Back to full HP.';all();return}
+  if(t.id==='endscene'){const gone=FX().filter(f=>f.dur==='this scene'||f.dur==='Brief');gone.forEach(f=>endFx(f.id,true));invMsg=gone.length?'Scene over: '+gone.map(f=>f.n).join(', ')+' wore off.':'Scene over. Nothing wore off.';all();return}
+  if(t.id==='newsession'){st.doses={};invMsg='New session: dose counts reset.';all();return}
+  if(t.id==='igo'){const n=$('#isel').value,q=Math.max(1,parseInt($('#iqty').value,10)||1);st.invAdd=(st.invAdd||[]).concat([{id:'add:'+Date.now(),n,q}]);invMsg='Added '+q+' × '+n+'.';all();const el=$('#inventory');el&&el.scrollIntoView({block:'start'});return}
+  if(t.id==='cgo'){const n=$('#cn_n').value.trim();if(!n){invMsg='Give the item a name.';all();return}st.invAdd=(st.invAdd||[]).concat([{id:'add:'+Date.now(),n,q:Math.max(1,parseInt($('#cn_q').value,10)||1),w:Math.max(0,parseFloat($('#cn_w').value)||0),note:$('#cn_note').value.trim()}]);invMsg='Added '+n+'.';all();return}
   if(D.wrm){st.wadd=(st.wadd||[]).filter(x=>x.id!==D.wrm);all();return}
   if(t.id==='wgo'){const n=$('#wsel').value,id='add:'+Date.now();st.wadd=(st.wadd||[]).concat([{id,n}]);st.weq=st.weq||{};st.weq[id]=true;all();const el=$('#weapons');el&&el.scrollIntoView({block:'start'});return}
   if(D.eq){equip(D.eq,D.sl===''?null:+D.sl);all();return}
@@ -870,7 +1021,7 @@ document.addEventListener('click',e=>{
   if(t.id==='roll'){rollAll();all();return}
   if(t.id==='trroll'){st.trinket=TRINK[d20()-1];all();return}
   if(t.id==='back'){st.step=Math.max(0,st.step-1);all();scrollTo(0,0);return}
-  if(t.id==='next'){if(st.step===6){if(t.dataset.sure){st=blank();delete t.dataset.sure}else{t.dataset.sure=1;t.textContent='Tap again to wipe';return}}else st.step++;all();scrollTo(0,0);return}
+  if(t.id==='next'){if(st.step===7){if(t.dataset.sure){st=blank();delete t.dataset.sure}else{t.dataset.sure=1;t.textContent='Tap again to wipe';return}}else st.step++;all();scrollTo(0,0);return}
   if(t.id==='pdf'){makePDF();return}
   if(t.id==='json'){const code=saveCode();const box=$('#codebox'),ta=$('#codetxt');box.hidden=false;ta.value=code;ta.focus();ta.select();
     try{navigator.clipboard.writeText(code).then(()=>status('Save code copied — it’s also shown below.'),()=>status('Couldn’t copy automatically here — copy the code from the box below.'))}catch(e){status('Couldn’t copy automatically here — copy the code from the box below.')}
@@ -879,7 +1030,7 @@ document.addEventListener('click',e=>{
   if(t.id==='load'){$('#loadbox').hidden=!$('#loadbox').hidden;if(!$('#loadbox').hidden)$('#loadtxt').focus();return}
   if(t.id==='loadgo'){loadSave($('#loadtxt').value);return}
 });
-document.addEventListener('change',e=>{const k=e.target.dataset.pick;if(k){st.picks[k]=e.target.value;all()}if(e.target.id==='xpv'){st.xp=Math.max(0,parseInt(e.target.value,10)||0);all()}if(e.target.id==='luall'){st.luall=e.target.checked;all()}if(e.target.dataset.wmod){const id=e.target.dataset.wmod,sl=e.target.dataset.slot;st.wmods[id]=st.wmods[id]||{};st.wmods[id][sl]=e.target.value||undefined;const i=winv().find(x=>x.id===id);if(i&&i.n==='Pipe Bolt-Action'&&e.target.value){if(sl==='Grip')delete st.wmods[id].Stock;if(sl==='Stock')delete st.wmods[id].Grip}if(i&&i.n==='Laser Musket'&&sl==='Muzzle'&&e.target.value&&!/Bracketed/.test(st.wmods[id].Barrel||'')){st.wmods[id].Muzzle=undefined;wmsg={};wmsg[id]='Fit a bracketed barrel before a muzzle mod.'}st.wopen=id;all();return}if(e.target.dataset.amset){setAmmo(e.target.dataset.amset,parseInt(e.target.value,10)||0);all();return}if(e.target.id==='amman'){st.ammoManual=e.target.checked;all();return}if(e.target.dataset.weq){st.weq[e.target.dataset.weq]=e.target.checked;all()}if(e.target.id==='loadfile'&&e.target.files&&e.target.files[0]){const f=e.target.files[0];f.text().then(loadSave,()=>status('Couldn’t read that file.'));e.target.value='';return}if(e.target.id==='gmok'){st.gmOK=e.target.checked;flash('');all()}});
+document.addEventListener('change',e=>{const k=e.target.dataset.pick;if(k){st.picks[k]=e.target.value;all()}if(e.target.id==='xpv'){st.xp=Math.max(0,parseInt(e.target.value,10)||0);all()}if(e.target.id==='luall'){st.luall=e.target.checked;all()}if(e.target.dataset.wmod){const id=e.target.dataset.wmod,sl=e.target.dataset.slot;st.wmods[id]=st.wmods[id]||{};st.wmods[id][sl]=e.target.value||undefined;const i=winv().find(x=>x.id===id);if(i&&i.n==='Pipe Bolt-Action'&&e.target.value){if(sl==='Grip')delete st.wmods[id].Stock;if(sl==='Stock')delete st.wmods[id].Grip}if(i&&i.n==='Laser Musket'&&sl==='Muzzle'&&e.target.value&&!/Bracketed/.test(st.wmods[id].Barrel||'')){st.wmods[id].Muzzle=undefined;wmsg={};wmsg[id]='Fit a bracketed barrel before a muzzle mod.'}st.wopen=id;all();return}if(e.target.dataset.amset){setAmmo(e.target.dataset.amset,parseInt(e.target.value,10)||0);all();return}if(e.target.id==='amman'){st.ammoManual=e.target.checked;all();return}if(e.target.dataset.weq){st.weq[e.target.dataset.weq]=e.target.checked;all()}if(e.target.id==='loadfile'&&e.target.files&&e.target.files[0]){const f=e.target.files[0];f.text().then(loadSave,()=>status('Couldn’t read that file.'));e.target.value='';return}if(e.target.dataset.teq){st.tooleq=st.tooleq||{};st.tooleq[e.target.dataset.teq]=e.target.checked;all();return}if(e.target.id==='gmok'){st.gmOK=e.target.checked;flash('');all()}});
 document.addEventListener('input',e=>{const id=e.target.id;
   if(id==='nm'){st.name=e.target.value;save()}else if(id==='cn'){st.concept=e.target.value;save()}else if(id==='notes'){st.notes=e.target.value;save()}else if(id==='trk'){st.trinket=e.target.value;save()}else if(id==='pkq'){perks()}else if(id==='luq'){st.luq=e.target.value;levelUp();const q=$('#luq');q.focus();q.setSelectionRange(q.value.length,q.value.length)}});
 $('#pkall').addEventListener('change',perks);
@@ -896,12 +1047,14 @@ function summary(){
   const caps=[...pack,...tag].reduce((a,s)=>{const m=s.match(/^(\d+) caps$/);if(m)a+= +m[1];if(s==='2d20 extra caps'&&st.rolls[s]!==undefined)a+=st.rolls[s];return a},0);
   return{name:st.name,origin:o?o.n:'',level:level(),xp:st.xp,xpNext:xpFor(level()+1),special:D.S,
     skills:SK.map(([s,a])=>({name:s,attr:a,tag:isTag(s),rank:rank(s),tn:val(a)+rank(s)})),
-    hp:D.hp,luckPts:D.luck,defense:D.def,initiative:D.init,melee:D.melee?'+'+D.melee+' CD':'-',carry:D.carry,caps,
+    hp:D.hp,hpNow:curHP(),rads:st.rads||0,luckPts:D.luck,defense:D.def,initiative:D.init,melee:D.melee?'+'+D.melee+' CD':'-',carry:D.carry,caps,
     dr:{poison:D.poison==='Immune'?'Immune':D.poison},drLoc:drTable().map(r=>({phys:r.p,energy:r.e,rad:r.r==='Immune'?'Imm.':r.r})),locations:hand,armorText:worn().map(w=>`${w.a.n}${w.s!=null&&slots(w.a)[0]!=null?' ('+LOCN()[w.s]+')':''}: ${drs(w.a)}`).join('\n'),
     weapons:weapons(),
     traitText:o?`${o.trait}\n${o.tt}${tr?'\n\nSurvivor traits\n'+tr:''}`:'',
     perksText:[...new Set([...st.perks,...st.lv.map(e=>e.perk).filter(Boolean)])].map(n=>{const p=PERKS.find(x=>x[0]===n);return `${n} (rank ${perkRank(n)}/${p[1]}): ${p[3]}`}).join('\n\n')+(st.lv.length?'\n\nLEVEL LOG\n'+st.lv.map(e=>`L${e.to}: ${lvText(e)}`).join('\n'):''),
-    gearText:[...(st.pack?['['+st.pack+' pack]']:[]),...pack.map(rolled),...(tag.length?['','[Tag skill items]']:[]),...tag.map(rolled),...(st.trinket&&needsTrinket()?['','Trinket: '+st.trinket+' (once per quest, out of combat, reflect on it to regain 1 Luck Point)']:[])].join('\n'),
+    gearText:(()=>{const L=invList().filter(i=>i.q>0);const tools=L.filter(i=>!i.it||i.it.cat==='tool').map(i=>(i.q>1?i.q+' × ':'')+i.n+(i.it&&i.it.e.note?' ('+i.it.e.note+')':'')+(i.it&&i.it.e.pack?' (+'+i.it.e.pack+'×STR carry)':''));return [...tools,...(st.trinket&&needsTrinket()?['','Trinket: '+st.trinket+' (once per quest, out of combat, reflect on it to regain 1 Luck Point)']:[]),'','Carrying '+Math.round(weightInfo().total)+' / '+D.carry+' lb'].join('\n')})(),
+    ammoText:[...ammoTypes().map(t=>t+': '+ammoCount(t)),'',...invList().filter(i=>i.q>0&&i.it&&i.it.cat!=='tool').map(i=>i.q+' × '+i.n)].join('\n'),
+    conditions:[...FX().map(f=>f.n+' ('+(f.dur||'active')+')'),...(st.addict||[]).map(a=>'Addicted: '+a)].join('\n'),
     notes:[st.concept,st.notes].filter(Boolean).join('\n\n')};
 }
 function saveCode(){return btoa(unescape(encodeURIComponent(JSON.stringify(st))))}
@@ -1040,7 +1193,7 @@ async function buildSheet(PDFLib, c) {
   ry -= 4;
   const bw = (RW - 12) / 4;
   box(p, 'hpmax', 'MAX HP', RX, ry, bw, 22, c.hp);
-  box(p, 'hpnow', 'CURRENT HP', RX + bw + 4, ry, bw, 22, c.hp);
+  box(p, 'hpnow', 'CURRENT HP', RX + bw + 4, ry, bw, 22, c.hpNow ?? c.hp);
   box(p, 'luckmax', 'LUCK PTS', RX + 2 * (bw + 4), ry, bw, 22, c.luckPts);
   box(p, 'lucknow', 'LUCK NOW', RX + 3 * (bw + 4), ry, bw, 22, c.luckPts);
   ry -= 38;
@@ -1049,7 +1202,7 @@ async function buildSheet(PDFLib, c) {
   box(p, 'melee', 'MELEE BONUS', RX + 2 * (bw + 4), ry, bw, 22, c.melee);
   box(p, 'carry', 'CARRY (LBS)', RX + 3 * (bw + 4), ry, bw, 22, c.carry);
   ry -= 38;
-  box(p, 'rads', 'RADS TAKEN', RX, ry, bw, 22, 0);
+  box(p, 'rads', 'RADS TAKEN', RX, ry, bw, 22, c.rads || 0);
   box(p, 'poison', 'POISON DR', RX + bw + 4, ry, bw, 22, c.dr && c.dr.poison);
   box(p, 'caps', 'CAPS', RX + 2 * (bw + 4), ry, bw * 2 + 4, 22, c.caps);
   ry -= 40;
@@ -1067,7 +1220,7 @@ async function buildSheet(PDFLib, c) {
   });
   ry -= 6;
   ry = band(p, 'Injuries / conditions', RX, ry, RW);
-  field(p, 'injuries', RX, ry - 2, RW, Math.max(30, ry - (ly - 22) - 2), '', { multi: true });
+  field(p, 'injuries', RX, ry - 2, RW, Math.max(30, ry - (ly - 22) - 2), c.conditions || '', { multi: true });
 
   // Weapons
   y = Math.min(ly - 26, ry) - 4;
@@ -1101,7 +1254,7 @@ async function buildSheet(PDFLib, c) {
   b = band(q, 'Armor & clothing worn', M + half + 12, ty, half);
   field(q, 'armor', M + half + 12, b - 2, half, 130, c.armorText || '', { multi: true });
   b = band(q, 'Ammo & consumables', M + half + 12, b - 140, half);
-  field(q, 'ammo', M + half + 12, b - 2, half, 142, '', { multi: true });
+  field(q, 'ammo', M + half + 12, b - 2, half, 142, c.ammoText || '', { multi: true });
   ty = a - 312;
   a = band(q, 'Background, appearance & notes', M, ty, W - 2 * M);
   field(q, 'notes', M, a - 2, W - 2 * M, a - 2 - M - 14, c.notes || '', { multi: true });
