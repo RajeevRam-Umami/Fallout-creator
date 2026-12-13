@@ -164,4 +164,37 @@ test.describe('Campaign sync', () => {
     await gm.page.click(`[data-prm="${id}"]`);
     await expect(gm.page.locator('.pcard')).toHaveCount(0);
   });
+
+  test('fresh browser (e.g. incognito): a new player can join from Build step 1', async ({ app, page, browser, server }) => {
+    const gm = await gmPage(browser, server);
+    const G = await createCampaign(gm);
+    await app.open(); // no character yet
+    await page.click('#campcard summary');
+    await page.fill('#campcode', G.code);
+    await page.click('[data-o="vault"]'); // a re-render must not lose the typed code
+    await expect(page.locator('#campcode')).toHaveValue(G.code);
+    await page.click('#campjoin');
+    await expect(page.locator('#campcard')).toContainText(G.code, { timeout: 8000 });
+    await expect.poll(() => server.db.characters.size).toBe(1);
+    await page.fill('#nm', 'Newbie');
+    await expect.poll(() => [...server.db.characters.values()][0].name, { timeout: 6000 }).toBe('Newbie');
+    await page.click('[data-go="1"]');
+    await expect(page.locator('#campcard')).toHaveCount(0); // only shown on step 1 and the Play sheet
+  });
+
+  test('typing a player code into the GM form explains what to do, and Join as a player gets there', async ({ app, page, server }) => {
+    await app.open();
+    await page.click('#gmopen');
+    await page.click('[data-gtab="camp"]');
+    await page.fill('#gcode', 'ABCD-EFGH');
+    await page.click('#gopen');
+    await expect(page.locator('#gmroom')).toContainText('needs the GM code too');
+    await page.fill('#ggm', 'WXYZ-2345');
+    await page.click('#gopen');
+    await expect(page.locator('#gmroom')).toContainText('GM codes start with GM-');
+    expect(server.calls).not.toContain('gm_check'); // no server round trip for an obviously wrong code
+    await page.click('#gasplayer');
+    await expect(page.locator('#campcode')).toBeVisible();
+    await expect(page.locator('#campcode')).toBeFocused();
+  });
 });

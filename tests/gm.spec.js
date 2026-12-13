@@ -127,11 +127,47 @@ test.describe('GM tools — encounter tracker', () => {
     await page.selectOption('#fsel', 'Raider');
     await page.click('#fadd');
     const [{ id }] = await foes(page);
-    await expect(page.locator(`#fl-${id}`)).toBeVisible();
-    await page.selectOption(`#fl-${id}`, 'head');
+    await page.selectOption(`#fl-${id}`, { label: 'Aimed: Head' });
     await page.fill(`#fd-${id}`, '3');
     await page.click(`[data-fhit="${id}"]`);
-    await expect(page.locator(`#f-${id} [role=status]`)).toContainText('(head)');
+    await expect(page.locator(`#f-${id} [role=status]`)).toContainText('Aimed at Head. 3 Physical − 0 DR (head) = 3 damage.');
+    await expect(page.locator(`#fl-${id}`)).toHaveValue(''); // aiming is per attack: back to rolling
+  });
+
+  test('hits roll a d20 hit location by default (core table)', async ({ app, page }) => {
+    await app.open(gm({ gmTab: 'combat' }));
+    await page.selectOption('#fsel', 'Raider');
+    await page.click('#fadd');
+    const [{ id }] = await foes(page);
+    const table = [[2, 'Head'], [8, 'Torso'], [11, 'Left arm'], [14, 'Right arm'], [17, 'Left leg'], [20, 'Right leg']];
+    const seen = new Set();
+    for (let i = 0; i < 12; i++) {
+      await page.fill(`#fd-${id}`, '0');
+      await page.click(`[data-fhit="${id}"]`);
+      const log = await page.locator(`#f-${id} [role=status]`).innerText();
+      const m = log.match(/^Location d20 (\d+): ([A-Za-z ]+)\./);
+      expect(m, log).not.toBeNull();
+      const r = +m[1];
+      expect(r).toBeGreaterThanOrEqual(1);
+      expect(r).toBeLessThanOrEqual(20);
+      expect(m[2]).toBe(table.find(([hi]) => r <= hi)[1]);
+      seen.add(m[1]);
+      // DR follows the rolled location: raiders have 1 on arms and torso, 0 on head and legs
+      expect(log).toContain(/arm|Torso/.test(m[2]) ? '− 1 DR' : '− 0 DR');
+    }
+    expect(seen.size).toBeGreaterThan(1); // it really rolls
+  });
+
+  test('Mister Handy uses its own hit location table', async ({ app, page }) => {
+    await app.open(gm({ gmTab: 'combat' }));
+    await page.selectOption('#fsel', 'Mister Handy');
+    await page.click('#fadd');
+    const [{ id }] = await foes(page);
+    const opts = await page.locator(`#fl-${id} option`).allInnerTexts();
+    expect(opts).toEqual(['Roll location', 'Aimed: Optics', 'Aimed: Main body', 'Aimed: Arm 1', 'Aimed: Arm 2', 'Aimed: Arm 3', 'Aimed: Thruster']);
+    await page.fill(`#fd-${id}`, '1');
+    await page.click(`[data-fhit="${id}"]`);
+    await expect(page.locator(`#f-${id} [role=status]`)).toContainText(/^Location d20 \d+: (Optics|Main body|Arm [123]|Thruster)\./);
   });
 
   test('loot rolls and goes to the character; XP is awarded once', async ({ app, page }) => {

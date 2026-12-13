@@ -156,7 +156,7 @@ body.play main{padding-bottom:30px}body.play .bar .wrap{grid-template-columns:re
 .hpbar i{display:block;height:100%;background:var(--good);transition:width .2s}
 .foehp{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between}
 .foehp output{font:700 28px/1 "Barlow Condensed",sans-serif;min-width:64px;text-align:center}.foehp output small{font-size:15px;color:var(--mute)}
-.dmgrow{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.dmgrow input{width:72px}.dmgrow select{width:auto}.dmgrow .btn{min-height:44px}
+.dmgrow{display:grid;grid-template-columns:1fr 1fr;gap:6px;align-items:center;width:100%}.dmgrow input[type=number],.dmgrow select{width:100%;max-width:none;min-width:0}.dmgrow .btn{min-height:44px}
 .fstats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 0}
 .fstats>div{background:var(--bg);border-radius:8px;padding:4px 8px;display:flex;flex-direction:column}.fstats b{font-size:14px}
 .items.atk li{font-size:14.5px}
@@ -213,6 +213,7 @@ th{font-size:13px;color:var(--mute)}
 <main><div class="wrap" id="app">
 
 <section class="step" data-s="0">
+<div class="camphost" data-where="build"></div>
 <h2>1. Who are you, and where do you come from?</h2>
 <p class="lede">Your origin is the biggest choice you make. It sets a special trait, some limits, and which starting gear you can pick. Tap one to see the full effect — you can change it later.</p>
 <div class="row2">
@@ -281,7 +282,7 @@ th{font-size:13px;color:var(--mute)}
 <p class="lede">Each new level gives you <b>+1 max HP</b>, <b>+1 rank in one skill</b> (up to 6) and <b>one new perk</b>. We step you through each change. Skip anything you'd rather work out yourself — skipped changes are left off the exported sheet, so fill them in by hand.</p>
 <div id="lvl"></div></section>
 <section class="panel" data-p="gm"><div id="gmroom"></div></section>
-<section class="panel" data-p="sheet"><div id="camphost"></div><h2 class="ph">Character sheet</h2>
+<section class="panel" data-p="sheet"><div class="camphost" data-where="sheet"></div><h2 class="ph">Character sheet</h2>
 <p class="lede">Download the editable PDF, back up your character, or check everything at a glance.</p>
 <div class="tools"><button class="btn gold" id="pdf">Download editable PDF sheet</button><button class="btn ghost" id="json">Copy save code</button><button class="btn ghost" id="savefile">Save to file</button><button class="btn ghost" id="load">Load a save</button></div>
 <p id="status" role="status" style="margin:-4px 0 12px;font-weight:600"></p>
@@ -825,6 +826,11 @@ function giveLoot(x){
   addInv(name,q,{w:0,note:'Looted'});return 'Added '+name+' to Inventory.';
 }
 const LOCS=['head','torso','arm','leg'];
+// d20 hit location tables (core p.28; Mister Handy p.54). [highest roll, name, DR location]
+const HITLOC=[[2,'Head','head'],[8,'Torso','torso'],[11,'Left arm','arm'],[14,'Right arm','arm'],[17,'Left leg','leg'],[20,'Right leg','leg']];
+const HITLOC_HANDY=[[2,'Optics','head'],[8,'Main body','torso'],[11,'Arm 1','arm'],[14,'Arm 2','arm'],[17,'Arm 3','arm'],[20,'Thruster','leg']];
+const locTable=f=>/^Mister (Handy|Gutsy)/.test(f.n)?HITLOC_HANDY:HITLOC;
+const rollLoc=f=>{const r=1+Math.floor(Math.random()*20);return{r,l:locTable(f).find(x=>r<=x[0])}};
 function drMap(v){v=String(v);if(/Imm/i.test(v))return null;const m={};let any=false;
   const re=/(\d+)\s*\(?([a-z ,\/]*)\)?/gi;let x;
   while((x=re.exec(v))){const n=+x[1],w=x[2].toLowerCase();const locs=LOCS.filter(l=>w.includes(l)||(l==='head'&&w.includes('face')));
@@ -832,10 +838,10 @@ function drMap(v){v=String(v);if(/Imm/i.test(v))return null;const m={};let any=f
   LOCS.forEach(l=>{if(m[l]==null)m[l]=0});return m}
 function drVaries(f){return f.dr.some(v=>{const m=drMap(v);return m&&new Set(Object.values(m)).size>1})}
 function drVal(f,ti,loc){const v=String(f.dr[ti]);const m=drMap(v);if(!m)return{imm:1};return{n:m[loc||'torso'],txt:v}}
-function hitFoe(e,dmg,ti,loc){
-  const f=foeOf(e),vary=drVaries(f),dv=drVal(f,ti,loc);let msg;
-  if(dv.imm){msg=DRT[ti]+' damage: immune, no effect.'}
-  else{const d=Math.max(0,dmg-dv.n);e.hp=Math.max(0,e.hp-d);msg=dmg+' '+DRT[ti]+' − '+dv.n+' DR'+(vary?' ('+(loc||'torso')+')':'')+' = '+d+' damage.'}
+function hitFoe(e,dmg,ti,loc,where){
+  const f=foeOf(e),vary=drVaries(f),dv=drVal(f,ti,loc);let msg=where?where+'. ':'';e.loc=loc||'torso';
+  if(dv.imm){msg+=DRT[ti]+' damage: immune, no effect.'}
+  else{const d=Math.max(0,dmg-dv.n);e.hp=Math.max(0,e.hp-d);msg+=dmg+' '+DRT[ti]+' − '+dv.n+' DR'+(vary?' ('+(loc||'torso')+')':'')+' = '+d+' damage.'}
   if(e.hp===0&&!e.dead){e.dead=1;msg+=' Defeated!'}
   e.log=msg;
 }
@@ -858,7 +864,7 @@ function encRoom(){
     <p class="tn">${esc(f.t||'')}${f.xp?' · '+f.xp+' XP':''}${f.p?' · p.'+f.p:''}</p>
     <div class="hpbar"><i style="width:${pct}%"></i></div>
     <div class="foehp"><span class="stepper"><button data-fhp="${e.id}" data-v="-1" aria-label="Lose 1 HP">−</button><output>${e.hp}<small>/${e.max}</small></output><button data-fhp="${e.id}" data-v="1" aria-label="Heal 1 HP">+</button></span>
-      <span class="dmgrow"><input type="number" min="0" inputmode="numeric" id="fd-${e.id}" placeholder="Dmg" aria-label="Damage rolled"><select id="ft-${e.id}" aria-label="Damage type">${DRT.map((t,i)=>`<option value="${i}" ${(+st.encT||0)===i?'selected':''}>${t}</option>`).join('')}</select>${drVaries(f)?`<select id="fl-${e.id}" aria-label="Hit location">${LOCS.map(l=>`<option value="${l}" ${(e.loc||'torso')===l?'selected':''}>${l[0].toUpperCase()+l.slice(1)}</option>`).join('')}</select>`:''}<button class="btn" data-fhit="${e.id}">Hit</button></span></div>
+      <span class="dmgrow"><input type="number" min="0" inputmode="numeric" id="fd-${e.id}" placeholder="Dmg" aria-label="Damage rolled"><select id="ft-${e.id}" aria-label="Damage type">${DRT.map((t,i)=>`<option value="${i}" ${(+st.encT||0)===i?'selected':''}>${t}</option>`).join('')}</select><select id="fl-${e.id}" aria-label="Hit location"><option value="">Roll location</option>${locTable(f).map((l,i)=>`<option value="${i}">Aimed: ${l[1]}</option>`).join('')}</select><button class="btn" data-fhit="${e.id}">Hit</button></span></div>
     ${e.log?`<p class="tn" role="status">${esc(e.log)}</p>`:''}
     ${foeStats(f)}
     <div class="fstats"><div><span class="tn">Initiative</span><b>${f.i}</b></div><div><span class="tn">Defense</span><b>${esc(String(f.df))}</b></div>${dr}</div>
@@ -909,7 +915,7 @@ async function pushSync(){
   const s=st.sync;if(!s||syncBusy)return;syncBusy=true;
   try{await rpc('save_character',{p_code:s.code,p_id:s.id,p_secret:s.secret,p_name:st.name||'Unnamed',p_data:snapshot()});s.last=Date.now();s.err='';saveLocal()}
   catch(e){s.err=e.message;saveLocal()}
-  syncBusy=false;if(st.mode==='play'&&st.tab==='sheet')campRender();
+  syncBusy=false;campRender();
 }
 async function pullGifts(){
   const s=st.sync;if(!s)return;
@@ -939,10 +945,11 @@ async function joinCampaign(code){
 async function refreshInfo(){if(!st.sync)return;try{syncInfo=await rpc('campaign_info',{p_code:st.sync.code})}catch(e){}campRender()}
 async function leaveCampaign(){const s=st.sync;if(!s)return;try{await rpc('leave_campaign',{p_id:s.id,p_secret:s.secret})}catch(e){}st.sync=null;syncInfo=null;campMsg='You left the campaign.';saveLocal();campRender()}
 let campMsg='';
-function campCard(){
+function campCard(compact){
   const s=st.sync;
-  if(!s)return `<div class="card camp" id="campcard"><h3>Join a campaign</h3><p class="tn">Got a code from your GM? Join and your character syncs automatically, so the GM can see your sheet and send you items.</p>
-  <div class="addfoe"><input type="text" id="campcode" placeholder="e.g. FROS-7Q2K" autocomplete="off" autocapitalize="characters" style="text-transform:uppercase;flex:1 1 180px"><button class="btn gold" id="campjoin">Join</button></div>${campMsg?`<p class="tn" role="status">${esc(campMsg)}</p>`:''}</div>`;
+  if(!s){const form=`<div class="addfoe"><input type="text" id="campcode" placeholder="e.g. FROS-7Q2K" autocomplete="off" autocapitalize="characters" style="text-transform:uppercase;flex:1 1 180px"><button class="btn gold" id="campjoin">Join</button></div>${campMsg?`<p class="tn" role="status">${esc(campMsg)}</p>`:''}`;
+    if(compact)return `<details class="card camp" id="campcard" ${campMsg?'open':''}><summary><b>Playing in a campaign?</b> Join with your GM’s code</summary><p class="tn">Your character syncs as you build it, so the GM can see your sheet and send you items. You can also join later from Play → Sheet.</p>${form}</details>`;
+    return `<div class="card camp" id="campcard"><h3>Join a campaign</h3><p class="tn">Got a code from your GM? Join and your character syncs automatically, so the GM can see your sheet and send you items.</p>${form}</div>`}
   const party=(syncInfo&&syncInfo.players)||[];
   return `<div class="card camp" id="campcard"><div class="ghead"><h3>${esc(s.name||'Campaign')}</h3><span class="pill gold">${esc(s.code)}</span></div>
   <p class="tn">${s.err?`<b style="color:var(--bad)">Not synced: ${esc(s.err)}</b>`:s.last?'Synced at '+fmtTime(s.last)+'. Changes sync automatically.':'Syncing…'}</p>
@@ -951,7 +958,10 @@ function campCard(){
   ${campMsg?`<p class="tn" role="status">${esc(campMsg)}</p>`:''}
   <div class="tools"><button class="btn ghost" id="campsync">Sync now</button><button class="btn ghost" id="campleave">Leave campaign</button></div></div>`;
 }
-function campRender(){const el=$('#camphost');if(el)el.innerHTML=campCard()}
+// the join box lives on Build step 1 (so a brand-new player can join straight away) and on Play → Sheet
+function campRender(){const want=st.mode==='play'&&st.tab==='sheet'?'sheet':st.mode==='build'&&(+st.step||0)===0?'build':'';
+  document.querySelectorAll('.camphost').forEach(h=>{const on=h.dataset.where===want;if(!on){if(h.innerHTML)h.innerHTML='';return}
+    const open=h.querySelector('details[open]'),typed=h.querySelector('#campcode'),v=typed?typed.value:'',f=typed&&document.activeElement===typed;h.innerHTML=campCard(want==='build');if(open){const d=h.querySelector('details');d&&(d.open=true)}const n=h.querySelector('#campcode');if(n&&v){n.value=v}if(n&&f)n.focus()})}
 // ---------- GM side ----------
 const GKEY='fo2d20-gm-v1';
 let G={};try{G=JSON.parse(localStorage.getItem(GKEY)||'{}')||{}}catch(e){G={}}
@@ -1002,6 +1012,7 @@ function campRoom(){
     ${newCodes?'':''}
     <div class="row2"><div class="card"><h3>Start a new campaign</h3><input type="text" id="gname" placeholder="Campaign name, e.g. Commonwealth Run" maxlength="60"><button class="btn gold" id="gcreate" style="margin-top:8px">Create campaign</button></div>
     <div class="card"><h3>Open your campaign</h3><input type="text" id="gcode" placeholder="Player code" autocapitalize="characters" style="text-transform:uppercase"><input type="text" id="ggm" placeholder="GM code (GM-…)" autocapitalize="characters" style="text-transform:uppercase;margin-top:8px"><button class="btn" id="gopen" style="margin-top:8px">Open</button></div></div>
+    <div class="card"><h3>Joining as a player?</h3><p class="tn">You don’t need GM tools. Players join from their own character: on the first Build step, or Play → Sheet.</p><button class="btn ghost" id="gasplayer">Join as a player</button></div>
     ${gmMsg?`<p class="note" role="status">${esc(gmMsg)}</p>`:''}`;
   }
   return `${newCodes?`<div class="card codes"><h3>Campaign created — save these codes</h3><p><span class="tn">Player code (share with players)</span><br><b class="big">${esc(newCodes.code)}</b> <button class="tagbtn" data-copy="${esc(newCodes.code)}">Copy</button></p><p><span class="tn">GM code (keep secret; you need it on any other device)</span><br><b class="big">${esc(newCodes.gm_code)}</b> <button class="tagbtn" data-copy="${esc(newCodes.gm_code)}">Copy</button></p><button class="btn ghost" id="gcodesok">I’ve saved them</button></div>`:''}
@@ -1455,7 +1466,7 @@ function luClick(t){
   if(D.ltg){lu.tagp=lu.tagp===D.ltg?null:D.ltg;return 1}
   return 0;
 }
-function all(){syncKit();if(st.tags.length>tagMax())st.tags.length=tagMax();if(!has('gift'))st.gifted=[];if(st.perks.length>perkMax())st.perks.length=perkMax();bar();steps();if(st.mode==='gm'){$('#gmroom').innerHTML=gmRoom()}else if(st.mode==='play'){const tb=st.tab||'weapons';if(tb==='weapons')$('#wpnroom').innerHTML=weaponRoom();if(tb==='armour')$('#armroom').innerHTML=gearRoom();if(tb==='inventory')$('#invroom').innerHTML=invRoom();if(tb==='level')levelUp();if(tb==='sheet'){review();campRender()}}else{origins();special();skills();perks();gear();if(st.step===5)review('#warnB','#reviewB')}save()}
+function all(){syncKit();if(st.tags.length>tagMax())st.tags.length=tagMax();if(!has('gift'))st.gifted=[];if(st.perks.length>perkMax())st.perks.length=perkMax();bar();steps();if(st.mode==='gm'){$('#gmroom').innerHTML=gmRoom()}else if(st.mode==='play'){const tb=st.tab||'weapons';if(tb==='weapons')$('#wpnroom').innerHTML=weaponRoom();if(tb==='armour')$('#armroom').innerHTML=gearRoom();if(tb==='inventory')$('#invroom').innerHTML=invRoom();if(tb==='level')levelUp();if(tb==='sheet'){review()}}else{origins();special();skills();perks();gear();if(st.step===5)review('#warnB','#reviewB')}campRender();save()}
 
 // ---------- events ----------
 document.addEventListener('click',e=>{
@@ -1518,7 +1529,8 @@ document.addEventListener('click',e=>{
   if(t.id==='campsync'){pushSync();pullGifts();refreshInfo();return}
   if(t.id==='campleave'){if(t.dataset.sure){leaveCampaign()}else{t.dataset.sure=1;t.textContent='Tap again to leave'}return}
   if(t.id==='gcreate'){(async()=>{gmMsg='Creating…';gmPaint();try{const r=await rpc('create_campaign',{p_name:$('#gname').value});G={code:r.code,gm:r.gm_code,name:r.name,target:'local'};newCodes=r;saveG();gmMsg='';roster=[];loadRoster()}catch(e){gmMsg=e.message}gmPaint()})();return}
-  if(t.id==='gopen'){(async()=>{const code=$('#gcode').value.trim().toUpperCase(),gm=$('#ggm').value.trim().toUpperCase();gmMsg='Checking…';gmPaint();try{const ok=await rpc('gm_check',{p_code:code,p_gm:gm});if(!ok){gmMsg='That player code and GM code don’t match a campaign.';gmPaint();return}const info=await rpc('campaign_info',{p_code:code});G={code,gm,name:(info&&info.name)||'Campaign',target:'local'};saveG();gmMsg='';loadRoster()}catch(e){gmMsg=e.message}gmPaint()})();return}
+  if(t.id==='gopen'){(async()=>{const code=$('#gcode').value.trim().toUpperCase(),gm=$('#ggm').value.trim().toUpperCase();if(!/^GM-/.test(gm)){gmMsg=gm===code||!gm?'Opening a campaign needs the GM code too (it starts with GM-). If you’re a player, tap “Join as a player” instead.':'That isn’t a GM code — GM codes start with GM-. If you’re a player, tap “Join as a player” instead.';gmPaint();return}gmMsg='Checking…';gmPaint();try{const ok=await rpc('gm_check',{p_code:code,p_gm:gm});if(!ok){gmMsg='That player code and GM code don’t match a campaign.';gmPaint();return}const info=await rpc('campaign_info',{p_code:code});G={code,gm,name:(info&&info.name)||'Campaign',target:'local'};saveG();gmMsg='';loadRoster()}catch(e){gmMsg=e.message}gmPaint()})();return}
+  if(t.id==='gasplayer'){st.mode=st.gmPrev==='play'?'play':'build';if(st.mode==='play')st.tab='sheet';else st.step=0;gmMsg='';all();const c=$('#campcard');if(c){if(c.tagName==='DETAILS')c.open=true;c.scrollIntoView({block:'center'});const i=$('#campcode');i&&i.focus()}return}
   if(t.id==='gcodesok'){newCodes=null;gmPaint();return}
   if(t.id==='grefresh'){loadRoster();return}
   if(t.id==='gclose'){if(t.dataset.sure){G={};roster=null;saveG();gmPaint()}else{t.dataset.sure=1;t.textContent='Tap again (you’ll need the GM code to reopen)'}return}
@@ -1532,7 +1544,7 @@ document.addEventListener('click',e=>{
   if(t.id==='fadd'){addFoe($('#fsel').value,Math.max(1,Math.min(12,parseInt($('#fcount').value,10)||1)));st.encFsel=$('#fsel').value;all();return}
   if(t.id==='cfadd'){const n=$('#cf_n').value.trim();const hp=parseInt($('#cf_hp').value,10);if(!n||!hp){toast('Give the enemy a name and HP.');return}const cf={n,t:'Custom',hp,i:parseInt($('#cf_i').value,10)||0,df:parseInt($('#cf_d').value,10)||1,dr:[0,1,2,3].map(i=>$('#cf_dr'+i).value.trim()||'0'),bm:[0,1,2,3,4].map(i=>{const v=$('#cf_bm'+i).value;return v===''?null:+v}),a:$('#cf_a').value.split('\n').map(s=>s.trim()).filter(Boolean),s:'',inv:$('#cf_inv').value.trim(),custom:1};cf.custom=cf;encList().push({id:'e'+Date.now(),n,label:n,hp,max:hp,i:cf.i,custom:cf,loot:null,log:''});all();return}
   if(D.fhp){const e=encList().find(x=>x.id===D.fhp);if(e){e.hp=Math.max(0,Math.min(e.max,e.hp+(+D.v)));e.dead=e.hp===0?1:0;e.log=''}all();return}
-  if(D.fhit){const e=encList().find(x=>x.id===D.fhit);const dmg=parseInt($('#fd-'+D.fhit).value,10);const ti=+$('#ft-'+D.fhit).value;st.encT=ti;const le=$('#fl-'+D.fhit);if(e&&le)e.loc=le.value;if(e&&dmg>=0)hitFoe(e,dmg,ti,le?le.value:null);all();return}
+  if(D.fhit){const e=encList().find(x=>x.id===D.fhit);const dmg=parseInt($('#fd-'+D.fhit).value,10);const ti=+$('#ft-'+D.fhit).value;st.encT=ti;const le=$('#fl-'+D.fhit);if(e&&dmg>=0){const f=foeOf(e);let where,l;if(le&&le.value!==''){l=locTable(f)[+le.value];where='Aimed at '+l[1]}else{const x=rollLoc(f);l=x.l;where='Location d20 '+x.r+': '+l[1]}hitFoe(e,dmg,ti,l[2],where)}all();return}
   if(D.frm){st.enc=encList().filter(x=>x.id!==D.frm);all();return}
   if(D.froll){const e=encList().find(x=>x.id===D.froll);if(e){rollLoot(e);e.lmsg=''}all();return}
   if(D.loot&&remoteTarget()){const e=encList().find(x=>x.id===D.loot);const x=e&&e.loot.find(y=>y.k===+D.lk);if(x&&!x.got){x.got=1;sendGift({src:'loot',x},x.t).then(ok=>{if(!ok)x.got=0;e.lmsg=ok?'Sent '+x.t+' to '+targetName()+'.':'';all()})}all();return}
