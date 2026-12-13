@@ -1,0 +1,14 @@
+{
+  "name": "fallout-creator",
+  "private": true,
+  "description": "Fallout 2d20 character creator, play sheet and GM tools",
+  "scripts": {
+    "test": "playwright test",
+    "test:headed": "playwright test --headed",
+    "test:report": "playwright show-report"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.49.1",
+    "pdf-lib": "1.17.1"
+  }
+}

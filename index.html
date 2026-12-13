@@ -145,6 +145,10 @@ body.play main{padding-bottom:30px}body.play .bar .wrap{grid-template-columns:re
 .wcard details{margin:4px 0}
 .ammo{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;background:var(--card);border-radius:8px;padding:6px 10px;margin:8px 0}
 .ammo .stepper button{width:36px;height:36px;font-size:18px}
+.camp{margin-bottom:14px;border:2px solid var(--gold)}
+.target{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px;border:2px solid var(--gold)}.target select{flex:1 1 200px}
+.codes{border:2px solid var(--gold);margin-bottom:12px}.codes .big{font-size:30px;letter-spacing:.04em}
+.sendrow{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.sendrow select{flex:1 1 180px}
 .addfoe{display:flex;gap:8px;flex-wrap:wrap}.addfoe select{flex:1 1 220px}
 .foe .ghead .tagbtn{margin-left:4px}
 .foe.dead{opacity:.75}.foe.dead .hpbar i{background:var(--bad)}
@@ -276,7 +280,7 @@ th{font-size:13px;color:var(--mute)}
 <p class="lede">Each new level gives you <b>+1 max HP</b>, <b>+1 rank in one skill</b> (up to 6) and <b>one new perk</b>. We step you through each change. Skip anything you'd rather work out yourself — skipped changes are left off the exported sheet, so fill them in by hand.</p>
 <div id="lvl"></div></section>
 <section class="panel" data-p="gm"><div id="gmroom"></div></section>
-<section class="panel" data-p="sheet"><h2 class="ph">Character sheet</h2>
+<section class="panel" data-p="sheet"><div id="camphost"></div><h2 class="ph">Character sheet</h2>
 <p class="lede">Download the editable PDF, back up your character, or check everything at a glance.</p>
 <div class="tools"><button class="btn gold" id="pdf">Download editable PDF sheet</button><button class="btn ghost" id="json">Copy save code</button><button class="btn ghost" id="savefile">Save to file</button><button class="btn ghost" id="load">Load a save</button></div>
 <p id="status" role="status" style="margin:-4px 0 12px;font-weight:600"></p>
@@ -360,7 +364,8 @@ let st=blank();
 try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s)st=Object.assign(blank(),s)}catch(e){}
 function migrate(){if(st.mode)return;if(st.step>=6){st.mode='play';st.tab=st.step===6?'level':'inventory';st.step=5}else st.mode=(st.origin&&st.pack&&st.step>=5)?'play':'build';if(st.mode==='play')st.played=1}
 migrate();
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+const saveLocal=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+const save=()=>{saveLocal();if(typeof syncSoon==='function')syncSoon()};
 
 const O=()=>ORIG.find(o=>o.id===st.origin);
 const has=t=>st.origin==='surv'&&st.traits.includes(t);
@@ -669,7 +674,7 @@ const GMT=[
 {c:'chars',id:'trinket',n:'Personal trinkets',d:'d20',p:82,how:'Once per quest, a quiet moment with it restores 1 Luck Point.',rows:null,give:'trinket'}];
 GMT.find(t=>t.id==='trinket').rows=TRINK.map((x,i)=>[i+1,i+1,x]);
 GMT.find(t=>t.id==='ranged').rows=GMT.find(t=>t.id==='ranged').rows.map(r=>r.length===3&&Array.isArray(r[2])?r[2]:r);
-const GMC=[['loot','Loot'],['enc','Encounters'],['combat','Combat'],['surv','Survival'],['chars','Characters']];
+const GMC=[['camp','Campaign'],['loot','Loot'],['enc','Encounters'],['combat','Combat'],['surv','Survival'],['chars','Characters']];
 const rollD=s=>{let m=String(s).match(/^(\d*)d(\d+)$/);let t=0;for(let i=0;i<(+m[1]||1);i++)t+=1+Math.floor(Math.random()*+m[2]);return t};
 const rCDn=n=>{let t=0,e=0;for(let i=0;i<n;i++){const r=1+Math.floor(Math.random()*6);t+=[1,2,0,0,1,1][r-1];if(r>=5)e++}return{t,e}};
 // resolve "N+M CD", "NdX" in an entry
@@ -733,6 +738,7 @@ function gmGive(t,txt,qty){
 }
 function gmRoom(){
   const cat=st.gmTab||'loot';
+  if(cat==='camp')return campRoom();
   const intro={loot:'Roll for what the party finds. A successful search finds a number of items per category; roll each one here. After rolling, the finder may spend 1 Luck Point to move the roll up or down by up to the location’s level.',enc:'Encounters for travel, rest and vault crawling.',combat:'Run fights: track enemies, then use the quick rolls and references below.',surv:'Hazards of living in the wasteland.',chars:'Small details for player characters.'}[cat];
   const res=st.gmRes||{};
   const card=t=>{
@@ -744,14 +750,14 @@ function gmRoom(){
       const rows=t.rows.map((x,i)=>`<tr class="${hl.has(i)?'hit':''}" data-gpick="${t.id}" data-gi="${i}" tabindex="0"><td class="rn">${x[0]===x[1]?x[0]:x[0]+'–'+x[1]}</td><td>${esc(x[2])}</td></tr>`).join('');
       body=`<details ${st.gmOpen&&st.gmOpen[t.id]?'open':''} data-gopen="${t.id}"><summary>Show table (${t.rows.length} ${t.rows.length===1?'row':'rows'})</summary><div class="scroll"><table class="gt">${rows}</table></div></details>`;
     }
-    const resHTML=r?`<div class="gres"><span class="tn">${r.picked?'Picked':'Rolled'} ${esc(String(r.roll))}</span><b>${esc(r.txt)}</b>${r.note?`<span class="tn">${esc(r.note)}</span>`:''}${r.give&&O()?`<button class="btn" data-ggive="${t.id}" ${r.given?'disabled':''}>${r.given?'Added ✓':'Add to '+esc(st.name||'my character')}</button>`:''}${r.gmsg?`<span class="tn">${esc(r.gmsg)}</span>`:''}</div>`:'';
+    const resHTML=r?`<div class="gres"><span class="tn">${r.picked?'Picked':'Rolled'} ${esc(String(r.roll))}</span><b>${esc(r.txt)}</b>${r.note?`<span class="tn">${esc(r.note)}</span>`:''}${r.give&&canGive()?`<button class="btn" data-ggive="${t.id}" ${r.given?'disabled':''}>${r.given?(remoteTarget()?'Sent ✓':'Added ✓'):(remoteTarget()?'Send to ':'Add to ')+esc(targetName())}</button>`:''}${r.gmsg?`<span class="tn">${esc(r.gmsg)}</span>`:''}</div>`:'';
     return `<div class="card gcard" id="g-${t.id}"><div class="ghead"><h3>${esc(t.n)}${t.err?ib(t.err,'g'+t.id):''}</h3>${t.d?`<span class="pill">${t.d}</span>`:''}<span class="tn">p.${t.p}</span></div>
     ${t.err?it(t.err,'g'+t.id):''}${t.how?`<p class="tn">${esc(t.how)}</p>`:''}
     ${t.id==='cd'?`<div style="display:flex;gap:8px;align-items:center;margin-bottom:8px"><label class="f" for="gcd" style="margin:0">Dice</label><input type="number" id="gcd" min="1" max="30" value="${+(st.gmCD||4)}" style="width:80px"></div>`:''}
     ${t.d?`<div class="tools" style="margin-bottom:6px"><button class="btn gold" data-groll="${t.id}">Roll ${esc(t.d)}${t.twice?' twice':''}</button>${t.rows&&!t.ref&&t.id!=='cd'&&t.id!=='junk'?'<span class="tn">or tap a row to pick it</span>':''}</div>`:''}
     ${resHTML}${t.id==='cd'||t.id==='junk'?'':body}</div>`;
   };
-  return `<p class="lede">${esc(intro)}</p>${cat==='combat'?encRoom()+'<h3 style="margin:18px 0 8px">Combat tables</h3>':''}<div class="glist">${GMT.filter(t=>t.c===cat).map(card).join('')}</div>`;
+  return `${targetBar()}<p class="lede">${esc(intro)}</p>${cat==='combat'?encRoom()+'<h3 style="margin:18px 0 8px">Combat tables</h3>':''}<div class="glist">${GMT.filter(t=>t.c===cat).map(card).join('')}</div>`;
 }
 function gmSet(t,rowsIdx,roll,picked,qty){
   const txts=rowsIdx.map(i=>t.rows[i][2]);
@@ -844,7 +850,7 @@ function encRoom(){
   const xpDead=E.filter(e=>e.dead).reduce((a,e)=>a+(foeOf(e).xp||0),0);
   const card=e=>{const f=foeOf(e),pct=Math.max(0,e.hp/Math.max(1,e.max)*100),dead=e.hp<=0;
     const dr=DRT.map((t,i)=>`<div><span class="tn">${t}</span><b>${esc(f.dr[i])}</b></div>`).join('');
-    const loot=e.loot?`<ul class="items loot">${e.loot.map(x=>x.kind==='note'?`<li class="tn">${esc(x.t)}</li>`:`<li class="${x.got?'got':''}"><span><b>${esc(x.t)}</b>${x.q>1&&x.kind==='item'?' ×'+x.q:''}${x.note?` <span class="tn">(${esc(x.note)})</span>`:''}</span>${O()?`<button class="tagbtn" data-loot="${e.id}" data-lk="${x.k}" ${x.got?'disabled':''}>${x.got?'Taken ✓':'Give to '+esc(st.name||'character')}</button>`:''}</li>`).join('')}</ul>${e.lmsg?`<p class="tn">${esc(e.lmsg)}</p>`:''}`:'';
+    const loot=e.loot?`<ul class="items loot">${e.loot.map(x=>x.kind==='note'?`<li class="tn">${esc(x.t)}</li>`:`<li class="${x.got?'got':''}"><span><b>${esc(x.t)}</b>${x.q>1&&x.kind==='item'?' ×'+x.q:''}${x.note?` <span class="tn">(${esc(x.note)})</span>`:''}</span>${canGive()?`<button class="tagbtn" data-loot="${e.id}" data-lk="${x.k}" ${x.got?'disabled':''}>${x.got?'Taken ✓':'Give to '+esc(targetName())}</button>`:''}</li>`).join('')}</ul>${e.lmsg?`<p class="tn">${esc(e.lmsg)}</p>`:''}`:'';
     return `<div class="card foe ${dead?'dead':''}" id="f-${e.id}">
     <div class="ghead"><h3>${esc(e.label)}</h3><span class="pill">${f.custom?'Custom':'L'+f.lv}</span>${dead?'<span class="pill red">Defeated</span>':''}<button class="tagbtn" data-frm="${e.id}" aria-label="Remove ${esc(e.label)}">Remove</button></div>
     <p class="tn">${esc(f.t||'')}${f.xp?' · '+f.xp+' XP':''}${f.p?' · p.'+f.p:''}</p>
@@ -870,8 +876,138 @@ function encRoom(){
   <div style="display:flex;gap:6px;margin-top:6px">${DRT.map((t,i)=>`<input type="text" id="cf_dr${i}" placeholder="${t} DR" aria-label="${t} DR">`).join('')}</div>
   <textarea id="cf_a" placeholder="Attacks, one per line" style="margin-top:6px;min-height:60px"></textarea><input type="text" id="cf_inv" placeholder="Inventory, comma-separated (e.g. Pipe Gun, Wealth 1)" style="margin-top:6px">
   <button class="btn" id="cfadd" style="margin-top:6px">Add custom enemy</button></details>
-  ${E.length?`<div class="tools" style="margin-top:10px"><span class="tn">${E.filter(e=>e.hp>0).length} standing · ${E.filter(e=>e.hp<=0).length} defeated · ${xpDead} XP earned</span>${xpDead&&O()?`<button class="btn" id="encxp" ${st.encXPGiven===xpDead?'disabled':''}>${st.encXPGiven===xpDead?'XP added ✓':'Add '+xpDead+' XP to '+esc(st.name||'character')}</button>`:''}<button class="btn ghost" id="encclear">Clear encounter</button></div>`:''}
+  ${E.length?`<div class="tools" style="margin-top:10px"><span class="tn">${E.filter(e=>e.hp>0).length} standing · ${E.filter(e=>e.hp<=0).length} defeated · ${xpDead} XP earned</span>${xpDead&&canGive()?`<button class="btn" id="encxp" ${st.encXPGiven===xpDead?'disabled':''}>${st.encXPGiven===xpDead?'XP added ✓':'Add '+xpDead+' XP to '+esc(targetName())}</button>`:''}<button class="btn ghost" id="encclear">Clear encounter</button></div>`:''}
   </div><div class="glist foes">${E.map(card).join('')}</div>`;
+}
+
+// ---------- campaign sync (Supabase) ----------
+const SB_URL='https://hwwmftxnpawtkbuxaetf.supabase.co',SB_KEY='sb_publishable_OfgR9n-SbDEDI_9r8IcyEw_3MwefDeO';
+async function rpc(fn,args){
+  let r;try{r=await fetch(SB_URL+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify(args||{})})}
+  catch(e){throw new Error('Can’t reach the campaign server'+(window.claude?' from inside Claude. Open the creator from your GitHub link to use campaigns.':'. Check your internet connection.'))}
+  const t=await r.text();let j=null;try{j=JSON.parse(t)}catch(e){}
+  if(!r.ok)throw new Error((j&&(j.message||j.hint))||('Server error '+r.status));return j;
+}
+const uuid=()=>(crypto.randomUUID?crypto.randomUUID():'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:(r&3|8)).toString(16)}));
+const rsecret=()=>{const a=new Uint8Array(18);crypto.getRandomValues(a);return Array.from(a,b=>b.toString(16).padStart(2,'0')).join('')};
+const fmtTime=t=>{try{return new Date(t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}catch(e){return''}};
+// --- what the GM sees of a character
+function snapshot(){
+  const s=summary(),D=d();
+  return{level:level(),origin:s.origin,xp:st.xp||0,xpNext:s.xpNext,hp:curHP(),hpMax:D.hp,rads:st.rads||0,luck:luckCur(),luckMax:D.luck,caps:capsNow(),
+    def:D.def,init:D.init,carry:D.carry,weight:Math.round(weightInfo().total),special:s.special,
+    skills:s.skills.filter(k=>k.rank>0||k.tag).map(k=>[k.name,k.rank,k.tag,k.tn]),
+    weapons:weapons().map(w=>[w[0],w[2],w[4],w[5],w[10]]),dr:drTable().map(r=>[r.n,r.p,r.e,r.r]),
+    worn:worn().map(w=>w.a.n),inv:invList().filter(i=>i.q>0).map(i=>[i.n,i.q]),ammo:ammoTypes().map(t=>[t,ammoCount(t)]),
+    fx:FX().map(f=>f.n),addict:st.addict||[],perks:[...new Set([...st.perks,...st.lv.map(e=>e.perk).filter(Boolean)])].map(n=>n+(perkRank(n)>1?' '+perkRank(n):''))};
+}
+let syncT=0,syncBusy=false,syncInfo=null;
+function syncSoon(){if(!st.sync||!O())return;clearTimeout(syncT);syncT=setTimeout(pushSync,1500)}
+async function pushSync(){
+  const s=st.sync;if(!s||syncBusy)return;syncBusy=true;
+  try{await rpc('save_character',{p_code:s.code,p_id:s.id,p_secret:s.secret,p_name:st.name||'Unnamed',p_data:snapshot()});s.last=Date.now();s.err='';saveLocal()}
+  catch(e){s.err=e.message;saveLocal()}
+  syncBusy=false;if(st.mode==='play'&&st.tab==='sheet')campRender();
+}
+async function pullGifts(){
+  const s=st.sync;if(!s)return;
+  let g;try{g=await rpc('claim_gifts',{p_id:s.id,p_secret:s.secret})}catch(e){return}
+  if(!Array.isArray(g)||!g.length)return;
+  const msgs=[];g.forEach(x=>{const m=applyGift(x.payload);msgs.push((x.label||'Item')+(m?': '+m:''));st.giftLog=[{t:Date.now(),m:(x.label||'Item')}].concat(st.giftLog||[]).slice(0,20)});
+  all();toast('From your GM — '+msgs.join(' · '));syncSoon();
+}
+function applyGift(p){
+  try{
+    if(!p)return'';
+    if(p.src==='xp'){st.xp=(st.xp||0)+(+p.q||0);return '+'+p.q+' XP'}
+    if(p.src==='table'){const tb=GMT.find(t=>t.id===p.tid);return tb?gmGive(tb,p.part,p.qty):''}
+    if(p.x)return giveLoot(p.x);
+  }catch(e){return''}
+  return'';
+}
+async function joinCampaign(code){
+  code=String(code||'').trim().toUpperCase();if(!code){campMsg='Enter the campaign code from your GM.';campRender();return}
+  campMsg='Joining…';campRender();
+  try{const info=await rpc('campaign_info',{p_code:code});if(!info){campMsg='No campaign with that code. Check it with your GM.';campRender();return}
+    st.sync={code:info.code,name:info.name,id:(st.sync&&st.sync.id)||uuid(),secret:(st.sync&&st.sync.secret)||rsecret()};syncInfo=info;campMsg='';
+    await pushSync();if(st.sync&&!st.sync.err){campMsg='Joined '+info.name+'. Your GM can now see '+(st.name||'your character')+'.';refreshInfo()}
+  }catch(e){campMsg=e.message}
+  saveLocal();campRender();
+}
+async function refreshInfo(){if(!st.sync)return;try{syncInfo=await rpc('campaign_info',{p_code:st.sync.code})}catch(e){}campRender()}
+async function leaveCampaign(){const s=st.sync;if(!s)return;try{await rpc('leave_campaign',{p_id:s.id,p_secret:s.secret})}catch(e){}st.sync=null;syncInfo=null;campMsg='You left the campaign.';saveLocal();campRender()}
+let campMsg='';
+function campCard(){
+  const s=st.sync;
+  if(!s)return `<div class="card camp" id="campcard"><h3>Join a campaign</h3><p class="tn">Got a code from your GM? Join and your character syncs automatically, so the GM can see your sheet and send you items.</p>
+  <div class="addfoe"><input type="text" id="campcode" placeholder="e.g. FROS-7Q2K" autocomplete="off" autocapitalize="characters" style="text-transform:uppercase;flex:1 1 180px"><button class="btn gold" id="campjoin">Join</button></div>${campMsg?`<p class="tn" role="status">${esc(campMsg)}</p>`:''}</div>`;
+  const party=(syncInfo&&syncInfo.players)||[];
+  return `<div class="card camp" id="campcard"><div class="ghead"><h3>${esc(s.name||'Campaign')}</h3><span class="pill gold">${esc(s.code)}</span></div>
+  <p class="tn">${s.err?`<b style="color:var(--bad)">Not synced: ${esc(s.err)}</b>`:s.last?'Synced at '+fmtTime(s.last)+'. Changes sync automatically.':'Syncing…'}</p>
+  ${party.length?`<p class="tn">Party: ${party.map(p=>esc(p.name||'Unnamed')+(p.level?' (L'+esc(p.level)+')':'')).join(' · ')}</p>`:''}
+  ${(st.giftLog||[]).length?`<p class="tn">From the GM: ${(st.giftLog||[]).slice(0,5).map(g=>esc(g.m)).join(' · ')}</p>`:''}
+  ${campMsg?`<p class="tn" role="status">${esc(campMsg)}</p>`:''}
+  <div class="tools"><button class="btn ghost" id="campsync">Sync now</button><button class="btn ghost" id="campleave">Leave campaign</button></div></div>`;
+}
+function campRender(){const el=$('#camphost');if(el)el.innerHTML=campCard()}
+// ---------- GM side ----------
+const GKEY='fo2d20-gm-v1';
+let G={};try{G=JSON.parse(localStorage.getItem(GKEY)||'{}')||{}}catch(e){G={}}
+const saveG=()=>{try{localStorage.setItem(GKEY,JSON.stringify(G))}catch(e){}};
+let roster=null,rosterErr='',rosterT=0,gmMsg='',newCodes=null;
+async function loadRoster(){
+  if(!G.code)return;
+  try{roster=await rpc('gm_roster',{p_code:G.code,p_gm:G.gm});rosterErr='';G.rosterAt=Date.now()}catch(e){rosterErr=e.message}
+  if(st.mode==='gm')gmPaint();
+}
+function gmPaint(){const r=$('#gmroom');if(r&&st.mode==='gm'){const y=scrollY,keep={},f=document.activeElement&&r.contains(document.activeElement)?document.activeElement.id:'';r.querySelectorAll('input[id],select[id]').forEach(e=>{if(e.type!=='checkbox')keep[e.id]=e.value});const sure=[...r.querySelectorAll('button[data-sure]')].map(b=>[b.id?'#'+CSS.escape(b.id):b.dataset.prm?`[data-prm="${CSS.escape(b.dataset.prm)}"]`:'',b.textContent]).filter(x=>x[0]);r.innerHTML=gmRoom();sure.forEach(([q,t])=>{const b=r.querySelector(q);if(b){b.dataset.sure=1;b.textContent=t}});for(const k in keep){const e=document.getElementById(k);if(e&&keep[k]!==''&&(e.tagName!=='SELECT'||[...e.options].some(o=>o.value===keep[k])))e.value=keep[k]}if(f){const e=document.getElementById(f);e&&e.focus()}scrollTo(0,y)}}
+function remoteTarget(){if(!G.code||!G.target||G.target==='local'||!roster)return null;return roster.find(c=>c.id===G.target)||null}
+const targetName=()=>{const r=remoteTarget();return r?(r.name||'Unnamed'):(st.name||'my character')};
+const canGive=()=>!!remoteTarget()||!!O();
+async function sendGift(payload,label){const r=remoteTarget();if(!r)return false;
+  try{await rpc('gm_send',{p_code:G.code,p_gm:G.gm,p_char:r.id,p_payload:payload,p_label:label});toast('Sent '+label+' to '+(r.name||'player')+'. They’ll get it within about 20 seconds.');loadRoster();return true}
+  catch(e){toast('Couldn’t send: '+e.message);return false}}
+function targetBar(){
+  if(!G.code)return'';
+  const opts=[`<option value="local" ${!remoteTarget()?'selected':''}>${esc(st.name||'This device’s character')}${O()?'':' (none)'}</option>`].concat((roster||[]).map(c=>`<option value="${esc(c.id)}" ${G.target===c.id?'selected':''}>${esc(c.name||'Unnamed')} · L${esc(String((c.data||{}).level||1))}</option>`)).join('');
+  return `<div class="card target"><label class="f" for="gtarget" style="margin:0">Give loot and XP to</label><select id="gtarget">${opts}</select></div>`;
+}
+const SENDCAT=()=>[['Weapons',Object.keys(W).filter(n=>!RW[n]&&n!=='Unarmed Strike'&&!VAR[n])],['Armour & clothing',AP.map(a=>a.n)],['Items',ITEMS.map(i=>i.n)],['Ammo',[...new Set(Object.values(AMMO))]]];
+function playerCard(c){
+  const x=c.data||{},id=esc(c.id),open=G.open===c.id;
+  const stat=(l,v)=>`<div><span class="tn">${l}</span><b>${esc(String(v))}</b></div>`;
+  return `<div class="card pcard" id="p-${id}"><div class="ghead"><h3>${esc(c.name||'Unnamed')}</h3><span class="pill">L${esc(String(x.level||1))}</span>${c.pending?`<span class="pill gold">${c.pending} item${c.pending>1?'s':''} on the way</span>`:''}</div>
+  <p class="tn">${esc(x.origin||'')} · updated ${esc(fmtTime(c.updated_at))}</p>
+  <div class="hpbar"><i style="width:${Math.max(0,Math.min(100,(x.hp||0)/Math.max(1,x.hpMax||1)*100))}%"></i></div>
+  <div class="fstats">${stat('HP',(x.hp??'?')+' / '+(x.hpMax??'?'))}${stat('Radiation',x.rads||0)}${stat('Luck',(x.luck??'?')+' / '+(x.luckMax??'?'))}${stat('Caps',x.caps??0)}${stat('XP',x.xp||0)}${stat('Carry',(x.weight??0)+' / '+(x.carry??'?')+' lb')}</div>
+  ${(x.fx||[]).length||(x.addict||[]).length?`<p class="tn">${(x.fx||[]).map(esc).join(' · ')}${(x.addict||[]).length?' · <b style="color:var(--bad)">Addicted:</b> '+x.addict.map(esc).join(', '):''}</p>`:''}
+  <details ${open?'open':''} data-popen="${id}"><summary class="tn" style="cursor:pointer">Full sheet</summary>
+   ${x.special?`<div class="bmrow sp">${SPL.map((l,i)=>`<div><span class="tn">${l}</span><b>${esc(String(Object.values(x.special)[i]))}</b></div>`).join('')}</div>`:''}
+   <p class="tn">${(x.skills||[]).map(k=>esc(k[0])+' '+k[1]+(k[2]?'★':'')).join(' · ')}</p>
+   <p class="tn"><b>Defense</b> ${esc(String(x.def??''))} · <b>Initiative</b> ${esc(String(x.init??''))}${(x.perks||[]).length?' · <b>Perks</b> '+x.perks.map(esc).join(', '):''}</p>
+   ${(x.weapons||[]).length?`<p class="tn"><b>Weapons:</b> ${x.weapons.map(w=>esc(w[0])+' (TN '+esc(String(w[1]))+', '+esc(w[2])+(w[4]?', '+esc(String(w[4]))+' ammo':'')+')').join(' · ')}</p>`:''}
+   ${(x.dr||[]).length?`<p class="tn"><b>DR phys/energy/rad:</b> ${x.dr.map(r=>esc(r[0])+' '+r[1]+'/'+r[2]+'/'+esc(String(r[3]))).join(' · ')}</p>`:''}
+   ${(x.worn||[]).length?`<p class="tn"><b>Wearing:</b> ${x.worn.map(esc).join(', ')}</p>`:''}
+   ${(x.inv||[]).length?`<p class="tn"><b>Inventory:</b> ${x.inv.map(i=>esc(i[0])+(i[1]>1?' ×'+i[1]:'')).join(', ')}</p>`:''}
+   ${(x.ammo||[]).length?`<p class="tn"><b>Ammo:</b> ${x.ammo.map(a=>esc(a[0])+' '+a[1]).join(', ')}</p>`:''}
+  </details>
+  <div class="sendrow"><select id="ps-${id}" aria-label="Item to send">${SENDCAT().map(([g,l])=>`<optgroup label="${g}">${l.map(n=>`<option value="${esc(g+'|'+n)}">${esc(n)}</option>`).join('')}</optgroup>`).join('')}<optgroup label="Other"><option value="Caps|Caps">Caps</option><option value="XP|XP">XP</option></optgroup></select><input type="number" id="pq-${id}" min="1" value="1" aria-label="Quantity" style="width:76px"><button class="btn gold" data-psend="${id}">Send</button></div>
+  <div class="tools" style="margin-top:6px"><button class="tagbtn" data-ptarget="${id}">${G.target===c.id?'Loot goes here ✓':'Send loot here'}</button><button class="tagbtn" data-prm="${id}">Remove from campaign</button></div></div>`;
+}
+function campRoom(){
+  if(!G.code){
+    return `<p class="lede">Run a shared campaign: players join with a code, their characters appear here live, and you can send them items, ammo, caps and XP.</p>
+    ${newCodes?'':''}
+    <div class="row2"><div class="card"><h3>Start a new campaign</h3><input type="text" id="gname" placeholder="Campaign name, e.g. Commonwealth Run" maxlength="60"><button class="btn gold" id="gcreate" style="margin-top:8px">Create campaign</button></div>
+    <div class="card"><h3>Open your campaign</h3><input type="text" id="gcode" placeholder="Player code" autocapitalize="characters" style="text-transform:uppercase"><input type="text" id="ggm" placeholder="GM code (GM-…)" autocapitalize="characters" style="text-transform:uppercase;margin-top:8px"><button class="btn" id="gopen" style="margin-top:8px">Open</button></div></div>
+    ${gmMsg?`<p class="note" role="status">${esc(gmMsg)}</p>`:''}`;
+  }
+  return `${newCodes?`<div class="card codes"><h3>Campaign created — save these codes</h3><p><span class="tn">Player code (share with players)</span><br><b class="big">${esc(newCodes.code)}</b> <button class="tagbtn" data-copy="${esc(newCodes.code)}">Copy</button></p><p><span class="tn">GM code (keep secret; you need it on any other device)</span><br><b class="big">${esc(newCodes.gm_code)}</b> <button class="tagbtn" data-copy="${esc(newCodes.gm_code)}">Copy</button></p><button class="btn ghost" id="gcodesok">I’ve saved them</button></div>`:''}
+  <div class="card"><div class="ghead"><h3>${esc(G.name||'Campaign')}</h3><span class="pill gold">${esc(G.code)}</span></div>
+  <p class="tn">Players join from Play mode → Sheet → Join a campaign, using code <b>${esc(G.code)}</b>. ${roster?roster.length+' character'+(roster.length===1?'':'s')+' joined':'Loading…'}${G.rosterAt?' · refreshed '+fmtTime(G.rosterAt):''}.</p>
+  ${rosterErr?`<p class="tn" style="color:var(--bad)">${esc(rosterErr)}</p>`:''}${gmMsg?`<p class="tn" role="status">${esc(gmMsg)}</p>`:''}
+  <div class="tools"><button class="btn ghost" id="grefresh">Refresh</button><button class="btn ghost" id="gclose">Close campaign on this device</button></div></div>
+  <div class="glist">${(roster||[]).map(playerCard).join('')||'<p class="tn">No players yet. Share the player code.</p>'}</div>`;
 }
 
 // ---------- errata notes ----------
@@ -1165,7 +1301,7 @@ function wcalc(i){
 // ---- ammo
 function amtOf(s){const m=s.match(/(\d+) \+ (\d+) CD/);if(m)return{n:+m[1]+(st.rolls[s]??0),unrolled:st.rolls[s]===undefined};const c=s.match(/^(\d+) /);return{n:c?+c[1]:1,unrolled:false}}
 function ammoStart(){
-  const {pack,tag}=itemsFor(),I=winv(),out={},un={};
+  wsync();const {pack,tag}=itemsFor(),I=winv(),out={},un={};
   const put=(t,s)=>{if(!t)return;const a=amtOf(s);out[t]=(out[t]||0)+a.n;if(a.unrolled)un[t]=1};
   const firstGun=sk=>{const g=I.find(i=>W[i.n]&&W[i.n][0]===sk&&st.weq[i.id]);return g?ammoOf(g):null};
   [...pack,...tag].forEach(s=>{const lo=s.toLowerCase();
@@ -1317,7 +1453,7 @@ function luClick(t){
   if(D.ltg){lu.tagp=lu.tagp===D.ltg?null:D.ltg;return 1}
   return 0;
 }
-function all(){syncKit();if(st.tags.length>tagMax())st.tags.length=tagMax();if(!has('gift'))st.gifted=[];if(st.perks.length>perkMax())st.perks.length=perkMax();bar();steps();if(st.mode==='gm'){$('#gmroom').innerHTML=gmRoom()}else if(st.mode==='play'){const tb=st.tab||'weapons';if(tb==='weapons')$('#wpnroom').innerHTML=weaponRoom();if(tb==='armour')$('#armroom').innerHTML=gearRoom();if(tb==='inventory')$('#invroom').innerHTML=invRoom();if(tb==='level')levelUp();if(tb==='sheet')review()}else{origins();special();skills();perks();gear();if(st.step===5)review('#warnB','#reviewB')}save()}
+function all(){syncKit();if(st.tags.length>tagMax())st.tags.length=tagMax();if(!has('gift'))st.gifted=[];if(st.perks.length>perkMax())st.perks.length=perkMax();bar();steps();if(st.mode==='gm'){$('#gmroom').innerHTML=gmRoom()}else if(st.mode==='play'){const tb=st.tab||'weapons';if(tb==='weapons')$('#wpnroom').innerHTML=weaponRoom();if(tb==='armour')$('#armroom').innerHTML=gearRoom();if(tb==='inventory')$('#invroom').innerHTML=invRoom();if(tb==='level')levelUp();if(tb==='sheet'){review();campRender()}}else{origins();special();skills();perks();gear();if(st.step===5)review('#warnB','#reviewB')}save()}
 
 // ---------- events ----------
 document.addEventListener('click',e=>{
@@ -1372,19 +1508,37 @@ document.addEventListener('click',e=>{
   if(t.id==='back'){st.step=Math.max(0,st.step-1);all();scrollTo(0,0);return}
   if(t.id==='next'){if(st.step===5){goPlay()}else st.step++;all();scrollTo(0,0);return}
   if(t.id==='startplay'){goPlay();all();scrollTo(0,0);return}
-  if(t.id==='gmopen'){st.gmPrev=st.mode;st.mode='gm';all();scrollTo(0,0);return}
+  if(t.id==='gmopen'){st.gmPrev=st.mode;st.mode='gm';all();scrollTo(0,0);if(G.code)loadRoster();return}
   if(t.id==='gmback'){st.mode=st.gmPrev==='play'?'play':'build';all();scrollTo(0,0);return}
-  if(D.gtab){st.gmTab=D.gtab;all();scrollTo(0,0);return}
+  if(D.gtab){st.gmTab=D.gtab;all();scrollTo(0,0);if(G.code)loadRoster();return}
   if(D.groll){const tb=GMT.find(x=>x.id===D.groll);const r=gmRoll(tb);if(tb.id==='cd'){st.gmRes=st.gmRes||{};st.gmRes.cd={roll:r.roll,txt:r.txt,rows:[]}}else gmSet(tb,r.rows,r.roll,false,r.qty);if(tb.id!=='cd'&&tb.id!=='junk'){st.gmOpen=st.gmOpen||{}}all();const b2=document.querySelector(`[data-groll="${tb.id}"]`);if(b2){b2.classList.add('pressed');setTimeout(()=>b2.classList.remove('pressed'),350)}return}
+  if(t.id==='campjoin'){joinCampaign($('#campcode').value);return}
+  if(t.id==='campsync'){pushSync();pullGifts();refreshInfo();return}
+  if(t.id==='campleave'){if(t.dataset.sure){leaveCampaign()}else{t.dataset.sure=1;t.textContent='Tap again to leave'}return}
+  if(t.id==='gcreate'){(async()=>{gmMsg='Creating…';gmPaint();try{const r=await rpc('create_campaign',{p_name:$('#gname').value});G={code:r.code,gm:r.gm_code,name:r.name,target:'local'};newCodes=r;saveG();gmMsg='';roster=[];loadRoster()}catch(e){gmMsg=e.message}gmPaint()})();return}
+  if(t.id==='gopen'){(async()=>{const code=$('#gcode').value.trim().toUpperCase(),gm=$('#ggm').value.trim().toUpperCase();gmMsg='Checking…';gmPaint();try{const ok=await rpc('gm_check',{p_code:code,p_gm:gm});if(!ok){gmMsg='That player code and GM code don’t match a campaign.';gmPaint();return}const info=await rpc('campaign_info',{p_code:code});G={code,gm,name:(info&&info.name)||'Campaign',target:'local'};saveG();gmMsg='';loadRoster()}catch(e){gmMsg=e.message}gmPaint()})();return}
+  if(t.id==='gcodesok'){newCodes=null;gmPaint();return}
+  if(t.id==='grefresh'){loadRoster();return}
+  if(t.id==='gclose'){if(t.dataset.sure){G={};roster=null;saveG();gmPaint()}else{t.dataset.sure=1;t.textContent='Tap again (you’ll need the GM code to reopen)'}return}
+  if(D.copy){const v=D.copy;try{navigator.clipboard.writeText(v).then(()=>{t.textContent='Copied ✓'},()=>{t.textContent='Select and copy'})}catch(e){}return}
+  if(D.ptarget){G.target=D.ptarget;saveG();gmPaint();toast('Loot, table results and XP now go to '+targetName()+'.');return}
+  if(D.prm){if(t.dataset.sure){rpc('gm_remove',{p_code:G.code,p_gm:G.gm,p_char:D.prm}).then(loadRoster,e=>toast(e.message))}else{t.dataset.sure=1;t.textContent='Tap again to remove'}return}
+  if(D.psend){const id=D.psend,[g,n]=$('#ps-'+id).value.split('|'),q=Math.max(1,parseInt($('#pq-'+id).value,10)||1);const prev=G.target;G.target=id;
+    const x=g==='Caps'?{kind:'caps',q,t:q+' caps'}:g==='Ammo'?{kind:'ammo',am:n,q,t:q+' '+n}:{kind:'item',t:n,q};
+    const p=g==='XP'?{src:'xp',q}:{src:'custom',x};const label=g==='XP'?'+'+q+' XP':g==='Caps'?q+' caps':(q>1?q+' × ':'')+n;
+    sendGift(p,label).then(()=>{G.target=prev;saveG()});return}
   if(t.id==='fadd'){addFoe($('#fsel').value,Math.max(1,Math.min(12,parseInt($('#fcount').value,10)||1)));st.encFsel=$('#fsel').value;all();return}
   if(t.id==='cfadd'){const n=$('#cf_n').value.trim();const hp=parseInt($('#cf_hp').value,10);if(!n||!hp){toast('Give the enemy a name and HP.');return}const cf={n,t:'Custom',hp,i:parseInt($('#cf_i').value,10)||0,df:parseInt($('#cf_d').value,10)||1,dr:[0,1,2,3].map(i=>$('#cf_dr'+i).value.trim()||'0'),bm:[0,1,2,3,4].map(i=>{const v=$('#cf_bm'+i).value;return v===''?null:+v}),a:$('#cf_a').value.split('\n').map(s=>s.trim()).filter(Boolean),s:'',inv:$('#cf_inv').value.trim(),custom:1};cf.custom=cf;encList().push({id:'e'+Date.now(),n,label:n,hp,max:hp,i:cf.i,custom:cf,loot:null,log:''});all();return}
   if(D.fhp){const e=encList().find(x=>x.id===D.fhp);if(e){e.hp=Math.max(0,Math.min(e.max,e.hp+(+D.v)));e.dead=e.hp===0?1:0;e.log=''}all();return}
   if(D.fhit){const e=encList().find(x=>x.id===D.fhit);const dmg=parseInt($('#fd-'+D.fhit).value,10);const ti=+$('#ft-'+D.fhit).value;st.encT=ti;const le=$('#fl-'+D.fhit);if(e&&le)e.loc=le.value;if(e&&dmg>=0)hitFoe(e,dmg,ti,le?le.value:null);all();return}
   if(D.frm){st.enc=encList().filter(x=>x.id!==D.frm);all();return}
   if(D.froll){const e=encList().find(x=>x.id===D.froll);if(e){rollLoot(e);e.lmsg=''}all();return}
+  if(D.loot&&remoteTarget()){const e=encList().find(x=>x.id===D.loot);const x=e&&e.loot.find(y=>y.k===+D.lk);if(x&&!x.got){x.got=1;sendGift({src:'loot',x},x.t).then(ok=>{if(!ok)x.got=0;e.lmsg=ok?'Sent '+x.t+' to '+targetName()+'.':'';all()})}all();return}
   if(D.loot){const e=encList().find(x=>x.id===D.loot);const x=e&&e.loot.find(y=>y.k===+D.lk);if(x&&!x.got){e.lmsg=giveLoot(x);x.got=1}all();return}
+  if(t.id==='encxp'&&remoteTarget()){const xp=encList().filter(e=>e.dead).reduce((a,e)=>a+(foeOf(e).xp||0),0);const add=xp-(st.encXPGiven||0);sendGift({src:'xp',q:add},'+'+add+' XP').then(ok=>{if(ok)st.encXPGiven=xp;all()});return}
   if(t.id==='encxp'){const xp=encList().filter(e=>e.dead).reduce((a,e)=>a+(foeOf(e).xp||0),0);const add=xp-(st.encXPGiven||0);st.xp=(st.xp||0)+Math.max(0,add);st.encXPGiven=xp;toast('Added '+add+' XP to '+(st.name||'character')+'.');all();return}
   if(t.id==='encclear'){if(t.dataset.sure){st.enc=[];st.encXPGiven=0;all()}else{t.dataset.sure=1;t.textContent='Tap again to clear'}return}
+  if(D.ggive&&remoteTarget()){const tb=GMT.find(x=>x.id===D.ggive),r=st.gmRes[tb.id];(async()=>{let ok=true;const parts=tb.id==='nuka'?[r.parts.join(', ')]:r.parts;for(const p of parts)ok=(await sendGift({src:'table',tid:tb.id,part:p,qty:r.qty},p))&&ok;if(ok){r.given=true;r.gmsg='Sent to '+targetName()+'.'}all()})();return}
   if(D.ggive){const tb=GMT.find(x=>x.id===D.ggive),r=st.gmRes[tb.id];let m=[];if(tb.id==='nuka')m.push(gmGive(tb,r.parts.join(', '),r.qty));else r.parts.forEach(p=>m.push(gmGive(tb,p,r.qty)));r.gmsg=m.filter(Boolean).join(' ')||'Nothing to add for this result.';r.given=!!m.filter(Boolean).length;all();return}
   if(t.id==='toplay'){st.mode='play';all();scrollTo(0,0);return}
   if(t.id==='editchar'){st.mode='build';st.step=0;all();scrollTo(0,0);return}
@@ -1399,14 +1553,14 @@ document.addEventListener('click',e=>{
   if(t.id==='load'){$('#loadbox').hidden=!$('#loadbox').hidden;if(!$('#loadbox').hidden)$('#loadtxt').focus();return}
   if(t.id==='loadgo'){loadSave($('#loadtxt').value);return}
 });
-document.addEventListener('change',e=>{const k=e.target.dataset.pick;if(k){st.picks[k]=e.target.value;all()}if(e.target.id==='xpv'){st.xp=Math.max(0,parseInt(e.target.value,10)||0);all()}if(e.target.id==='luall'){st.luall=e.target.checked;all()}if(e.target.dataset.wmod){const id=e.target.dataset.wmod,sl=e.target.dataset.slot;st.wmods[id]=st.wmods[id]||{};st.wmods[id][sl]=e.target.value||undefined;const i=winv().find(x=>x.id===id);if(i&&i.n==='Pipe Bolt-Action'&&e.target.value){if(sl==='Grip')delete st.wmods[id].Stock;if(sl==='Stock')delete st.wmods[id].Grip}if(i&&i.n==='Laser Musket'&&sl==='Muzzle'&&e.target.value&&!/Bracketed/.test(st.wmods[id].Barrel||'')){st.wmods[id].Muzzle=undefined;wmsg={};wmsg[id]='Fit a bracketed barrel before a muzzle mod.'}st.wopen=id;all();return}if(e.target.dataset.amset){setAmmo(e.target.dataset.amset,parseInt(e.target.value,10)||0);all();return}if(e.target.id==='amauto'){st.ammoManual=!e.target.checked;all();const s=$('#amauto');s&&s.focus();return}if(e.target.dataset.weq){st.weq[e.target.dataset.weq]=e.target.checked;all()}if(e.target.id==='loadfile'&&e.target.files&&e.target.files[0]){const f=e.target.files[0];f.text().then(loadSave,()=>status('Couldn’t read that file.'));e.target.value='';return}if(e.target.dataset.teq){st.tooleq=st.tooleq||{};st.tooleq[e.target.dataset.teq]=e.target.checked;all();return}if(e.target.id==='gcd'){st.gmCD=Math.max(1,Math.min(30,parseInt(e.target.value,10)||1));save();return}if(e.target.id==='capsset'){st.capsAdj=(st.capsAdj||0)+((parseInt(e.target.value,10)||0)-capsNow());all();return}if(e.target.id==='gmok'){st.gmOK=e.target.checked;flash('');all()}});
+document.addEventListener('change',e=>{const k=e.target.dataset.pick;if(k){st.picks[k]=e.target.value;all()}if(e.target.id==='xpv'){st.xp=Math.max(0,parseInt(e.target.value,10)||0);all()}if(e.target.id==='luall'){st.luall=e.target.checked;all()}if(e.target.dataset.wmod){const id=e.target.dataset.wmod,sl=e.target.dataset.slot;st.wmods[id]=st.wmods[id]||{};st.wmods[id][sl]=e.target.value||undefined;const i=winv().find(x=>x.id===id);if(i&&i.n==='Pipe Bolt-Action'&&e.target.value){if(sl==='Grip')delete st.wmods[id].Stock;if(sl==='Stock')delete st.wmods[id].Grip}if(i&&i.n==='Laser Musket'&&sl==='Muzzle'&&e.target.value&&!/Bracketed/.test(st.wmods[id].Barrel||'')){st.wmods[id].Muzzle=undefined;wmsg={};wmsg[id]='Fit a bracketed barrel before a muzzle mod.'}st.wopen=id;all();return}if(e.target.dataset.amset){setAmmo(e.target.dataset.amset,parseInt(e.target.value,10)||0);all();return}if(e.target.id==='amauto'){st.ammoManual=!e.target.checked;all();const s=$('#amauto');s&&s.focus();return}if(e.target.dataset.weq){st.weq[e.target.dataset.weq]=e.target.checked;all()}if(e.target.id==='loadfile'&&e.target.files&&e.target.files[0]){const f=e.target.files[0];f.text().then(loadSave,()=>status('Couldn’t read that file.'));e.target.value='';return}if(e.target.dataset.teq){st.tooleq=st.tooleq||{};st.tooleq[e.target.dataset.teq]=e.target.checked;all();return}if(e.target.id==='gcd'){st.gmCD=Math.max(1,Math.min(30,parseInt(e.target.value,10)||1));save();return}if(e.target.id==='capsset'){st.capsAdj=(st.capsAdj||0)+((parseInt(e.target.value,10)||0)-capsNow());all();return}if(e.target.id==='gtarget'){G.target=e.target.value;saveG();if(st.mode==='gm')gmPaint();return}if(e.target.id==='gmok'){st.gmOK=e.target.checked;flash('');all()}});
 document.addEventListener('input',e=>{const id=e.target.id;
   if(id==='nm'){st.name=e.target.value;save()}else if(id==='cn'){st.concept=e.target.value;save()}else if(id==='notes'||id==='notes2'){st.notes=e.target.value;save()}else if(id==='trk'){st.trinket=e.target.value;save()}else if(id==='pkq'){perks()}else if(id==='luq'){st.luq=e.target.value;levelUp();const q=$('#luq');q.focus();q.setSelectionRange(q.value.length,q.value.length)}});
 $('#pkall').addEventListener('change',perks);
 function gmPick(tr){const tb=GMT.find(x=>x.id===tr.dataset.gpick);const i=+tr.dataset.gi;const x=tb.rows[i];gmSet(tb,[i],x[0]===x[1]?x[0]:x[0]+'–'+x[1],true);all()}
 document.addEventListener('click',e=>{const tr=e.target.closest&&e.target.closest('tr[data-gpick]');if(tr)gmPick(tr)});
 document.addEventListener('keydown',e=>{const tr=e.target.closest&&e.target.closest('tr[data-gpick]');if(tr&&(e.key==='Enter'||e.key===' ')){e.preventDefault();gmPick(tr)}});
-document.addEventListener('toggle',e=>{const g=e.target.dataset&&e.target.dataset.gopen;if(g){st.gmOpen=st.gmOpen||{};st.gmOpen[g]=e.target.open;save()}},true);
+document.addEventListener('toggle',e=>{const pp=e.target.dataset&&e.target.dataset.popen;if(pp){G.open=e.target.open?pp:(G.open===pp?null:G.open);saveG()}const g=e.target.dataset&&e.target.dataset.gopen;if(g){st.gmOpen=st.gmOpen||{};st.gmOpen[g]=e.target.open;save()}},true);
 document.addEventListener('keydown',e=>{const inf=e.target.closest&&e.target.closest('[data-info]');if(inf&&(e.key==='Enter'||e.key===' ')){e.preventDefault();e.stopPropagation();inf.click()}},true);
 document.addEventListener('toggle',e=>{const w=e.target.dataset&&e.target.dataset.wo;if(w){if(e.target.open)st.wopen=w;else if(st.wopen===w)st.wopen=null}},true);
 function status(s){$('#status').textContent=s}
@@ -1642,6 +1796,9 @@ async function buildSheet(PDFLib, c) {
 
 $('#nm').value=st.name;$('#cn').value=st.concept;
 all();
+const tick=()=>{if(document.hidden)return;if(st.sync)pullGifts();if(G.code&&st.mode==='gm')loadRoster()};
+setInterval(tick,20000);document.addEventListener('visibilitychange',tick);
+setTimeout(()=>{if(st.sync){pullGifts();refreshInfo();syncSoon()}if(G.code&&st.mode==='gm')loadRoster()},800);
 }
 </script>
 </body>

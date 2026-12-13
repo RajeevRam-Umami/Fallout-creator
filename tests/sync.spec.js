@@ -1,0 +1,167 @@
+// Campaign sync: player joins with a code, GM sees the roster and sends items.
+// Runs against the in-memory fake server in mock-supabase.js (same rules as supabase/schema.sql).
+const { test, expect, vaultDweller, APP_URL, wire } = require('./helpers');
+
+async function gmPage(browser, server) {
+  const ctx = await browser.newContext();
+  const page = await ctx.newPage();
+  const errors = await wire(page, server);
+  await page.goto(APP_URL);
+  await page.click('#gmopen');
+  await page.click('[data-gtab="camp"]');
+  return { page, errors, ctx };
+}
+
+async function createCampaign(gm) {
+  await gm.page.fill('#gname', 'Test Run');
+  await gm.page.click('#gcreate');
+  await expect(gm.page.locator('#gmroom')).toContainText('GM-');
+  return gm.page.evaluate(() => JSON.parse(localStorage.getItem('fo2d20-gm-v1')));
+}
+
+async function join(app, page, code) {
+  await app.open(vaultDweller({ tab: 'sheet' }));
+  await page.fill('#campcode', code);
+  await page.click('#campjoin');
+  await expect(page.locator('#campcard')).toContainText(code.toUpperCase(), { timeout: 8000 });
+}
+
+const claim = (page) => page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+
+test.describe('Campaign sync', () => {
+  test.describe.configure({ timeout: 45000 });
+
+  test('GM creates a campaign and gets a player code and a GM code', async ({ browser, server }) => {
+    const gm = await gmPage(browser, server);
+    const G = await createCampaign(gm);
+    expect(G.code).toMatch(/^[A-Z2-9]{4}-[A-Z2-9]{4}$/);
+    expect(G.gm).toMatch(/^GM-[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}$/);
+    expect(server.db.campaigns.size).toBe(1);
+    expect([...server.db.campaigns.values()][0].name).toBe('Test Run');
+    expect(gm.errors).toEqual([]);
+  });
+
+  test('player joins; GM sees the character with live stats', async ({ app, page, browser, server }) => {
+    const gm = await gmPage(browser, server);
+    const G = await createCampaign(gm);
+    await join(app, page, G.code.toLowerCase()); // codes are case-insensitive
+    await expect(page.locator('#campcard')).toContainText('Synced at');
+    await expect(page.locator('#campcard h3')).toHaveText('Test Run');
+    expect(server.db.characters.size).toBe(1);
+    await page.click('[data-hp="-1"]');
+    await expect.poll(() => [...server.db.characters.values()][0].data.hp, { timeout: 6000 }).toBe(10);
+    await gm.page.click('#grefresh');
+    const card = gm.page.locator('.pcard', { hasText: 'Ace' });
+    await expect(card).toContainText('10 / 11');
+    await expect(card).toContainText('Vault Dweller');
+    expect(gm.errors).toEqual([]);
+  });
+
+  test('GM sends an item, caps and XP; the player receives them', async ({ app, page, browser, server }) => {
+    const gm = await gmPage(browser, server);
+    const G = await createCampaign(gm);
+    await join(app, page, G.code);
+    await gm.page.click('#grefresh');
+    const id = [...server.db.characters.keys()][0];
+    const send = async (value, q) => {
+      const n = server.db.gifts.length;
+      // a background roster refresh can repaint mid-way, so set the form until it sticks
+      await expect(async () => {
+        await gm.page.selectOption(`#ps-${id}`, value);
+        await gm.page.fill(`#pq-${id}`, String(q));
+        await expect(gm.page.locator(`#ps-${id}`)).toHaveValue(value, { timeout: 200 });
+        await expect(gm.page.locator(`#pq-${id}`)).toHaveValue(String(q), { timeout: 200 });
+      }).toPass();
+      await gm.page.click(`[data-psend="${id}"]`);
+      // wait for the send and the roster refresh that follows it to finish repainting
+      await expect.poll(() => server.db.gifts.length).toBe(n + 1);
+      await expect(gm.page.locator('#toast')).toContainText('Sent');
+      await gm.page.waitForTimeout(300);
+    };
+    await send('Items|Stimpak', 2);
+    await send('Caps|Caps', 50);
+    await send('XP|XP', 120);
+    expect(server.db.gifts.map((g) => g.label)).toEqual(['2 × Stimpak', '50 caps', '+120 XP']);
+    await claim(page);
+    await expect.poll(async () => (await app.state()).xp).toBe(120);
+    const s = await app.state();
+    expect(s.capsAdj).toBe(50);
+    expect(JSON.stringify(s)).toContain('Stimpak');
+    expect(s.giftLog.length).toBe(3);
+    expect(server.db.gifts.every((g) => g.claimed)).toBe(true);
+    await claim(page); // claiming twice gives nothing extra
+    await page.waitForTimeout(300);
+    expect((await app.state()).xp).toBe(120);
+  });
+
+  test('GM loot and roll tables go to the chosen player', async ({ app, page, browser, server }) => {
+    const gm = await gmPage(browser, server);
+    const G = await createCampaign(gm);
+    await join(app, page, G.code);
+    await gm.page.click('#grefresh');
+    const id = [...server.db.characters.keys()][0];
+    await gm.page.click(`[data-ptarget="${id}"]`);
+    await gm.page.click('[data-gtab="loot"]');
+    await expect(gm.page.locator('#gtarget')).toHaveValue(id);
+    await gm.page.click('[data-groll="ammo"]');
+    await gm.page.click('[data-ggive="ammo"]');
+    await expect.poll(() => server.db.gifts.length).toBeGreaterThan(0);
+    expect(server.db.gifts[0].payload.src).toBe('table');
+    await claim(page);
+    await expect.poll(async () => ((await app.state()).giftLog || []).length).toBeGreaterThan(0);
+  });
+
+  test('wrong codes are rejected', async ({ app, page, browser, server }) => {
+    await app.open(vaultDweller({ tab: 'sheet' }));
+    await page.fill('#campcode', 'ZZZZ-ZZZZ');
+    await page.click('#campjoin');
+    await expect(page.locator('#campcard [role=status]')).toBeVisible({ timeout: 8000 });
+    expect((await app.state()).sync).toBeFalsy();
+    const gm = await gmPage(browser, server);
+    const G = await createCampaign(gm);
+    if (await gm.page.locator('#gcodesok').isVisible()) await gm.page.click('#gcodesok');
+    await expect(gm.page.locator('#gclose')).toBeVisible();
+    await gm.page.click('#gclose');
+    await gm.page.click('#gclose');
+    await gm.page.fill('#gcode', G.code);
+    await gm.page.fill('#ggm', 'GM-AAAA-AAAA-AAAA');
+    await gm.page.click('#gopen');
+    await expect(gm.page.locator('#gmroom')).toContainText('don’t match');
+    await expect(gm.page.locator('#gcode')).toHaveValue(G.code); // typed codes survive the error repaint
+    await gm.page.fill('#ggm', G.gm.toLowerCase());
+    await gm.page.click('#gopen');
+    await expect(gm.page.locator('#grefresh')).toBeVisible();
+  });
+
+  test('a character’s secret protects it from being overwritten', async ({ app, page, browser, server }) => {
+    const gm = await gmPage(browser, server);
+    const G = await createCampaign(gm);
+    await join(app, page, G.code);
+    const id = [...server.db.characters.keys()][0];
+    const res = await page.evaluate(async ([code, id]) => {
+      const r = await fetch('https://hwwmftxnpawtkbuxaetf.supabase.co/rest/v1/rpc/save_character', { method: 'POST', headers: { apikey: 'x', 'content-type': 'application/json' }, body: JSON.stringify({ p_code: code, p_id: id, p_secret: 'someone-else-secret-123', p_name: 'Hijack', p_data: {} }) });
+      return r.status;
+    }, [G.code, id]);
+    expect(res).toBe(400);
+    expect(server.db.characters.get(id).name).toBe('Ace');
+  });
+
+  test('player leaves (two taps); GM can remove a player', async ({ app, page, browser, server }) => {
+    const gm = await gmPage(browser, server);
+    const G = await createCampaign(gm);
+    await join(app, page, G.code);
+    await page.click('#campleave');
+    await expect(page.locator('#campleave')).toHaveText('Tap again to leave');
+    await page.click('#campleave');
+    await expect(page.locator('#campjoin')).toBeVisible();
+    await expect.poll(() => server.db.characters.size).toBe(0);
+    await page.fill('#campcode', G.code);
+    await page.click('#campjoin');
+    await expect.poll(() => server.db.characters.size).toBe(1);
+    await gm.page.click('#grefresh');
+    const id = [...server.db.characters.keys()][0];
+    await gm.page.click(`[data-prm="${id}"]`);
+    await gm.page.click(`[data-prm="${id}"]`);
+    await expect(gm.page.locator('.pcard')).toHaveCount(0);
+  });
+});
