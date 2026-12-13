@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Fallout 2d20 character creator</title>
-<meta name="claude:search" content="A step-by-step character creator for the Fallout 2d20 tabletop roleplaying game, written for first-time players. You pick an origin, spend S.P.E.C.I.A.L. points, tag skills, choose a perk and starting gear, with plain-English explanations and live derived stats. It ends by exporting a fillable, editable PDF character sheet. Vault blue and yellow, like a guided character builder or sheet generator.">
+<meta name="claude:search" content="A Fallout 2d20 tabletop RPG character tool for first-time players, with a guided Build mode and a Play mode for use at the table. Build walks through origin, S.P.E.C.I.A.L., skills, perk and starting gear with plain-English explanations. Play tracks HP, radiation and Luck, fires weapons with ammo, equips armour and mods, uses inventory items, levels up, and exports an editable PDF sheet. Vault blue and yellow, like a digital character sheet.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -34,15 +34,16 @@ header p{margin:6px 0 14px;color:#cfdaf0;max-width:62ch}
 .steps button.done::after{content:" ✓"}
 </style>
 <header><div class="wrap">
-<h1>Build your wasteland survivor</h1>
-<p>A guided Fallout 2d20 character creator. Every choice explains what it does at the table, the numbers update as you go, and the last step gives you a fillable PDF sheet.</p>
-<p style="margin:-6px 0 12px;font-size:14px"><span class="info" style="margin:0 6px 0 0;background:var(--gold);color:#1b2a44" aria-hidden="true">i</span>Marks rules that Modiphius’s official errata changed from the first printing. Tap it to see what changed.</p>
-<nav class="steps" id="steps" aria-label="Steps"></nav>
+<div class="mode" id="modebar"></div>
+<h1 id="htitle">Build your wasteland survivor</h1>
+<p id="hsub">A guided Fallout 2d20 character creator. Every choice explains what it does at the table, the numbers update as you go, and at the end you play your character here or take a fillable PDF sheet.</p>
+<p class="errleg" style="margin:-6px 0 12px;font-size:14px"><span class="info" style="margin:0 6px 0 0;background:var(--gold);color:#1b2a44" aria-hidden="true">i</span>Marks rules that Modiphius’s official errata changed from the first printing. Tap it to see what changed.</p>
+<nav class="steps" id="steps" aria-label="Sections"></nav>
 </div></header>
 
 <style>
 .bar{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
-.bar .wrap{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;padding-top:8px;padding-bottom:8px}
+.bar .wrap{display:grid;grid-template-columns:repeat(var(--cols,6),minmax(0,1fr));gap:6px;padding-top:8px;padding-bottom:8px}
 @media(max-width:600px){.bar .wrap{grid-template-columns:repeat(3,minmax(0,1fr))}.stat b{font-size:19px!important}}
 .stat{background:var(--card);border-radius:8px;padding:5px 10px}
 .stat b{display:block;font:700 22px/1.1 "Barlow Condensed",sans-serif}
@@ -72,7 +73,18 @@ label.f{display:block;font-weight:600;font-size:14px;margin-bottom:4px}
 input[type=text],textarea,select{width:100%;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:10px 12px;font-size:16px;min-height:44px}
 textarea{min-height:90px}
 .row2{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));margin-bottom:18px}
-.step{display:none}.step.on{display:block}
+.step,.panel{display:none}.step.on,.panel.on{display:block}
+.mode{display:flex;gap:8px;justify-content:flex-end;margin-bottom:6px}
+.mode button{border:1px solid #6d8bbf;background:transparent;color:#fff;border-radius:999px;min-height:36px;padding:0 14px;font-weight:600;font-size:14px}
+.steps button .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#ff8a80;margin-left:6px;vertical-align:middle}
+.status{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:6px}
+.status>div{background:var(--blue);color:#fff;border-radius:10px;padding:4px 4px 6px;display:flex;flex-direction:column;align-items:center;min-width:0}
+.status>div>span:first-child{font-size:12px;color:#cfdaf0}
+.status .stepper{display:grid;grid-template-columns:32px minmax(0,1fr) 32px;gap:2px;width:100%;align-items:center}
+.status .stepper button{width:32px;height:36px;font-size:18px;background:#2a4f8a;color:#fff;border-color:#3d64a3;padding:0}
+.status output{font:700 22px/1 "Barlow Condensed",sans-serif;min-width:0;text-align:center;white-space:nowrap}.status output small{font-size:14px;color:#cfdaf0}
+body.play .errleg{display:none}body.play header h1{font-size:clamp(28px,6vw,40px)}body.play header p{margin-bottom:10px}
+body.play main{padding-bottom:30px}body.play .bar .wrap{grid-template-columns:repeat(4,minmax(0,1fr))!important}@media(max-width:600px){body.play .stat{padding:4px 6px}body.play .stat b{font-size:16px!important}body.play .stat span{font-size:11px}}body.play .foot{display:none}
 .counter{display:inline-flex;align-items:center;gap:10px;background:var(--blue);color:#fff;border-radius:10px;padding:8px 14px;font-weight:600;margin:0 8px 12px 0}
 .counter b{font:700 26px/1 "Barlow Condensed",sans-serif;color:var(--gold)}
 .counter.over b{color:#ff8a80}
@@ -195,34 +207,38 @@ th{font-size:13px;color:var(--mute)}
 
 <section class="step" data-s="4">
 <h2>5. Starting gear</h2>
-<p class="lede">Pick one equipment pack for your origin. Where a pack offers a choice, pick from the menu. Your tag skills also give you extra kit. Amounts written like “6 + 3 CD” mean 6 plus a roll of three Combat Dice — hit <b>Roll the dice</b> to settle them.</p>
+<p class="lede">Pick one equipment pack for your origin. Where a pack offers a choice, pick from the menu. Your tag skills also give you extra kit. Amounts written like “6 + 3 CD” mean 6 plus a roll of three Combat Dice — hit <b>Roll the dice</b> to settle them. Your starting weapons and armour are equipped for you; you can change them, fit mods and add more in Play mode.</p>
 <div class="grid" id="packs"></div>
 <div id="packitems"></div>
 </section>
 
 <section class="step" data-s="5">
-<h2>6. Review and export</h2>
-<p class="lede">Here is your survivor. Fix anything flagged in red, then download the sheet. Every field in the PDF can be edited afterwards in any PDF reader, so you can track HP, ammo and caps during play.</p>
-<div id="warn"></div>
+<h2>6. Review</h2>
+<p class="lede">Here is your survivor. Fix anything flagged in red, then start playing. In Play mode you track HP and ammo, fire weapons, manage armour and inventory, level up, and download the PDF sheet.</p>
+<div id="warnB"></div>
+<div class="tools"><button class="btn gold" id="startplay">Start playing</button></div>
+<label class="f" for="notes2">Background and appearance notes (go on the sheet)</label>
+<textarea id="notes2" placeholder="Where did they grow up? What do they want? What do they look like?"></textarea>
+<div id="reviewB"></div>
+</section>
+
+<section class="panel" data-p="weapons"><div id="wpnroom"></div></section>
+<section class="panel" data-p="armour"><div id="armroom"></div></section>
+<section class="panel" data-p="inventory"><h2 class="ph">Inventory</h2><div id="invroom"></div></section>
+<section class="panel" data-p="level"><h2 class="ph">Level up</h2>
+<p class="lede">Each new level gives you <b>+1 max HP</b>, <b>+1 rank in one skill</b> (up to 6) and <b>one new perk</b>. We step you through each change. Skip anything you'd rather work out yourself — skipped changes are left off the exported sheet, so fill them in by hand.</p>
+<div id="lvl"></div></section>
+<section class="panel" data-p="sheet"><h2 class="ph">Character sheet</h2>
+<p class="lede">Download the editable PDF, back up your character, or check everything at a glance.</p>
 <div class="tools"><button class="btn gold" id="pdf">Download editable PDF sheet</button><button class="btn ghost" id="json">Copy save code</button><button class="btn ghost" id="savefile">Save to file</button><button class="btn ghost" id="load">Load a save</button></div>
 <p id="status" role="status" style="margin:-4px 0 12px;font-weight:600"></p>
 <div id="codebox" hidden class="card" style="margin-bottom:12px"><label class="f" for="codetxt">Your save code — keep it somewhere safe (notes app, message to yourself)</label><textarea id="codetxt" readonly style="font:13px/1.4 ui-monospace,monospace;min-height:110px"></textarea><p class="tn">If it didn’t copy automatically, press and hold in the box, Select All, then Copy.</p></div>
 <div id="loadbox" hidden class="card" style="margin-bottom:12px"><label class="f" for="loadtxt">Paste a save code</label><textarea id="loadtxt" placeholder="Paste a save code here" style="font:13px/1.4 ui-monospace,monospace"></textarea><div class="tools" style="margin-top:8px"><button class="btn" id="loadgo">Load code</button><label class="btn ghost" style="display:inline-flex;align-items:center;cursor:pointer">Load from file<input type="file" id="loadfile" accept=".json,application/json,text/plain" style="position:absolute;width:1px;height:1px;opacity:0"></label></div><p class="tn">Loading replaces the character on screen.</p></div>
+<div id="warn"></div>
 <label class="f" for="notes">Background and appearance notes (go on the sheet)</label>
 <textarea id="notes" placeholder="Where did they grow up? What do they want? What do they look like?"></textarea>
 <div id="review"></div>
-</section>
-
-<section class="step" data-s="6">
-<h2>7. Level up</h2>
-<p class="lede">Each new level gives you <b>+1 max HP</b>, <b>+1 rank in one skill</b> (up to 6) and <b>one new perk</b>. We step you through each change. Skip anything you'd rather work out yourself — skipped changes are left off the exported sheet, so fill them in by hand.</p>
-<div id="lvl"></div>
-</section>
-
-<section class="step" data-s="7">
-<h2>8. Inventory &amp; status</h2>
-<p class="lede">Your bag, health and anything affecting you right now. Eat, drink or take chems here and the stats bar, resistances, weapon damage and carry weight update straight away.</p>
-<div id="invroom"></div>
+<div class="tools" style="margin-top:18px"><button class="btn ghost" id="wipe">Start a new character</button></div>
 </section>
 
 </div></main>
@@ -233,7 +249,8 @@ th{font-size:13px;color:var(--mute)}
 <script>
 {
 const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const STEPS=['Origin','S.P.E.C.I.A.L.','Skills','Perk','Gear','Review','Level up','Inventory'];
+const STEPS=['Origin','S.P.E.C.I.A.L.','Skills','Perk','Gear','Review'];
+const TABS=[['weapons','Weapons'],['armour','Armour'],['inventory','Inventory'],['level','Level up'],['sheet','Sheet']];
 const SP=['STR','PER','END','CHA','INT','AGI','LCK'];
 const ATTR={
 STR:['Strength','Raw muscle. Melee and unarmed attacks, lifting and carrying.','More carry weight; STR 7+ adds bonus melee damage dice.'],
@@ -292,6 +309,8 @@ const KEY='fo2d20-creator-v1';
 const blank=()=>({step:0,name:'',concept:'',origin:'',traits:[],gifted:[],d:{STR:0,PER:0,END:0,CHA:0,INT:0,AGI:0,LCK:0},tags:[],buy:{},perks:[],pack:'',picks:{},rolls:{},trinket:'',notes:'',xp:0,lv:[],lu:null});
 let st=blank();
 try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s)st=Object.assign(blank(),s)}catch(e){}
+function migrate(){if(st.mode)return;if(st.step>=6){st.mode='play';st.tab=st.step===6?'level':'inventory';st.step=5}else st.mode=(st.origin&&st.pack&&st.step>=5)?'play':'build';if(st.mode==='play')st.played=1}
+migrate();
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
 
 const O=()=>ORIG.find(o=>o.id===st.origin);
@@ -488,6 +507,7 @@ function encumbrance(carry){
   return{lvl,w,over,txt:`Over-encumbered: STR and AGI tests +${lvl} difficulty, no Sprint, Initiative −${lvl}.`};
 }
 function maxHPof(D){return D.hp}
+function luckCur(){const m=d().luck;return Math.max(0,Math.min(m,st.luckCur==null?m:st.luckCur))}
 function curHP(){const D=d();const m=D.hp;return Math.max(0,Math.min(m,st.hpCur==null?m:st.hpCur))}
 function setHP(v){const m=d().hp;st.hpCur=Math.max(0,Math.min(m,v))}
 let invMsg='';
@@ -534,10 +554,9 @@ function invRoom(){
   const fx=FX(),ad=st.addict||[];
   const pct=Math.min(100,W_.total/Math.max(1,D.carry)*100);
   return `<div class="row2">
-  <div class="card"><h3>Health</h3>
-    <div class="wrow"><div><span class="tn">Current HP</span><span class="stepper"><button data-hp="-1" aria-label="Lose 1 HP">−</button><output style="font-size:34px">${cur}</output><button data-hp="1" aria-label="Heal 1 HP">+</button></span><span class="tn">of ${D.hp} max</span></div>
-    <div><span class="tn">Radiation taken</span><span class="stepper"><button data-rad="-1" aria-label="Remove 1 radiation">−</button><output style="font-size:34px">${st.rads||0}</output><button data-rad="1" aria-label="Add 1 radiation">+</button></span><span class="tn">each point lowers max HP</span></div></div>
-    <div class="tools"><button class="btn ghost" id="hpfull">Full heal</button><button class="btn ghost" id="endscene">End scene</button></div>
+  <div class="card"><h3>Health & scenes</h3>
+    <p class="tn">HP ${cur}/${D.hp}${st.rads?' · '+st.rads+' radiation (lowers max HP)':''}. Track HP, radiation and Luck with the +/− at the top of the screen.</p>
+    <div class="tools"><button class="btn ghost" id="hpfull">Full heal</button><button class="btn ghost" id="endscene">End scene</button><button class="btn ghost" id="luckfull">Refill Luck</button></div>
     <p class="tn">End scene clears effects that last “this scene” or are Brief. Effects lasting until the end of the next scene, and Lasting chems, end when you tap End on them.</p></div>
   <div class="card"><h3>Carry weight</h3><b class="big">${Math.round(W_.total*10)/10} / ${D.carry} lb</b><div class="prog"><i style="width:${pct}%;${enc.lvl?'background:var(--bad)':''}"></i></div>
     <p class="tn">Items ${W_.items} lb · weapons ${W_.weap} lb · armour & clothing ${W_.app} lb. Items under 1 lb count as nothing. Ammo and mod weights aren’t counted.</p>
@@ -583,12 +602,28 @@ const ibs=(ks,id)=>(ks||[]).map(k=>ib(k,id)).join('');const its=(ks,id)=>(ks||[]
 // ---------- render ----------
 function bar(){
   const D=d(), items=[['HP',(st.hpCur!=null||st.rads)?curHP()+'/'+D.hp:D.hp,'Current / max HP (END + LCK)'],['Defense',D.def,'How hard you are to hit'],['Initiative',D.init,'PER + AGI'],['Carry',D.enc.lvl?Math.round(D.enc.w)+'/'+D.carry+' lb':D.carry+' lb',D.enc.lvl?D.enc.txt:'150 + STR × 10'],['Melee bonus',D.melee?'+'+D.melee+' CD':'—','From STR 7+'],['Luck Points',D.luck,'Spend on re-rolls']];
-  $('#bar').innerHTML=items.map(([l,v,t])=>`<div class="stat" title="${esc(t)}"><b>${esc(v)}</b><span>${l}</span></div>`).join('');
+  const strip=items.map(([l,v,t])=>`<div class="stat" title="${esc(t)}"><b>${esc(v)}</b><span>${l}</span></div>`).join('');
+  if(st.mode==='play'&&O()){const lc=luckCur();
+    $('#bar').innerHTML=`<div class="status" style="grid-column:1/-1"><div><span>HP · max ${D.hp}</span><span class="stepper"><button data-hp="-1" aria-label="Lose 1 HP">−</button><output aria-label="HP ${curHP()} of ${D.hp}">${curHP()}</output><button data-hp="1" aria-label="Heal 1 HP">+</button></span></div><div><span>Radiation</span><span class="stepper"><button data-rad="-1" aria-label="Remove 1 radiation">−</button><output>${st.rads||0}</output><button data-rad="1" aria-label="Take 1 radiation">+</button></span></div><div><span>Luck · max ${D.luck}</span><span class="stepper"><button data-luck="-1" aria-label="Spend 1 Luck Point">−</button><output aria-label="Luck Points ${lc} of ${D.luck}">${lc}</output><button data-luck="1" aria-label="Regain 1 Luck Point">+</button></span></div></div>`+items.slice(1).filter(x=>x[0]!=='Luck Points').map(([l,v,t])=>`<div class="stat" title="${esc(t)}"><b>${esc(v)}</b><span>${l}</span></div>`).join('');
+  }else $('#bar').innerHTML=strip;
 }
 function steps(){
-  $('#steps').innerHTML=STEPS.map((s,i)=>`<button data-go="${i}" class="${i===st.step?'on':''} ${i<st.step?'done':''}">${i+1}. ${s}</button>`).join('');
-  document.querySelectorAll('.step').forEach(e=>e.classList.toggle('on',+e.dataset.s===st.step));
-  $('#back').disabled=st.step===0; $('#next').textContent=st.step===7?'Start over':st.step===5?'Level up':st.step===6?'Inventory':'Next';$('#next').className=st.step===7?'btn ghost':'btn gold';
+  const play=st.mode==='play';document.body.classList.toggle('play',play);
+  const lvReady=O()&&st.xp>=xpFor(level()+1)&&!st.lu;
+  if(play){
+    $('#steps').innerHTML=TABS.map(([k,l])=>`<button data-tab="${k}" class="${(st.tab||'weapons')===k?'on':''}">${l}${k==='level'&&(lvReady||st.lu)?'<span class="dot" aria-label="ready"></span>':''}</button>`).join('');
+    $('#modebar').innerHTML='<button id="editchar">Edit character</button>';
+    $('#htitle').textContent=(st.name||'Unnamed survivor');
+    $('#hsub').textContent=`Level ${level()} ${O()?O().n:''}${st.concept?' · '+st.concept:''}`;
+  }else{
+    $('#steps').innerHTML=STEPS.map((s,i)=>`<button data-go="${i}" class="${i===st.step?'on':''} ${i<st.step?'done':''}">${i+1}. ${s}</button>`).join('');
+    $('#modebar').innerHTML=(st.played?'<button id="toplay">Back to playing</button>':'')+'<button id="loadhdr">Load a saved character</button>';
+    $('#htitle').textContent=st.played?'Edit '+(st.name||'your character'):'Build your wasteland survivor';
+    $('#hsub').textContent=st.played?'Changing level 1 choices. Anything you gained by levelling up stays applied on top.':'A guided Fallout 2d20 character creator. Every choice explains what it does at the table, the numbers update as you go, and at the end you play your character here or take a fillable PDF sheet.';
+  }
+  document.querySelectorAll('.step').forEach(e=>e.classList.toggle('on',!play&&+e.dataset.s===st.step));
+  document.querySelectorAll('.panel').forEach(e=>e.classList.toggle('on',play&&e.dataset.p===(st.tab||'weapons')));
+  $('#back').disabled=st.step===0; $('#next').textContent=st.step===5?'Start playing':'Next';$('#next').className='btn gold';
   $('#msg').textContent=problems(st.step)[0]||'';
 }
 function origins(){
@@ -662,8 +697,6 @@ function gear(){
   <div class="card"><h3>From your tag skills</h3><ul class="items">${tagL||'<li>Tag some skills in step 3 to get extra kit.</li>'}</ul></div></div>
   ${noP?'<div class="note"><b>No pincer arm:</b> you can’t make unarmed attacks, handle objects, or use Lockpick, Repair or Throwing.</div>':''}
   ${robot()?'<div class="note">Each weapon arm comes with 20 shots of ammo. Arm weapon stats: 10mm auto pistol (core book p.95), flamer (p.106), laser emitter (p.101); the buzz-saw hits for 3 CD Piercing 1, the pincer for 2 CD.</div>':''}
-  ${gearRoom()}
-  ${weaponRoom()}
   <div class="tools"><button class="btn" id="roll">Roll the dice</button><span class="tn">Settles every “+ CD” amount${needsTrinket()?' and rolls a trinket':''}.</span></div>
   ${needsTrinket()?`<label class="f" for="trk">Personal trinket — once per quest, a quiet moment with it restores 1 Luck Point</label><div style="display:flex;gap:8px"><input type="text" id="trk" value="${esc(st.trinket)}" placeholder="Describe it, or roll"><button class="btn ghost" id="trroll">Roll d20</button></div>`:''}`;
 }
@@ -891,12 +924,12 @@ function problems(i){
   if(i>=4&&!st.pack)p.push('Choose an equipment pack.');
   return i===0?p.slice(0,2):p;
 }
-function review(){
-  const p=problems(5),D=d();
-  $('#warn').innerHTML=p.length?`<div class="note"><b>Still to do</b><ul class="warn">${p.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:'<div class="note"><b>All rules checks pass.</b> Your character is ready.</div>';
-  $('#notes').value=st.notes;
+function review(W1,R1){
+  W1=W1||'#warn';R1=R1||'#review';const p=problems(5),D=d();
+  $(W1).innerHTML=p.length?`<div class="note"><b>Still to do</b><ul class="warn">${p.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:'<div class="note"><b>All rules checks pass.</b> Your character is ready.</div>';
+  if(document.activeElement!==$('#notes'))$('#notes').value=st.notes;if(document.activeElement!==$('#notes2'))$('#notes2').value=st.notes;
   const o=O(),{pack,tag}=itemsFor(),wp=weapons();
-  $('#review').innerHTML=`<div class="row2" style="margin-top:18px">
+  $(R1).innerHTML=`<div class="row2" style="margin-top:18px">
   <div class="card"><h3>${esc(st.name||'Unnamed survivor')}</h3><p class="short">Level ${level()} ${esc(o?o.n:'No origin')}${st.concept?' — '+esc(st.concept):''}</p>
   <table>${SP.map(k=>`<tr><td>${ATTR[k][0]}</td><td><b>${val(k)}</b></td></tr>`).join('')}</table></div>
   <div class="card"><h3>Derived stats</h3><table>
@@ -971,7 +1004,7 @@ function luClick(t){
   if(D.ltg){lu.tagp=lu.tagp===D.ltg?null:D.ltg;return 1}
   return 0;
 }
-function all(){syncKit();if(st.tags.length>tagMax())st.tags.length=tagMax();if(!has('gift'))st.gifted=[];if(st.perks.length>perkMax())st.perks.length=perkMax();bar();steps();origins();special();skills();perks();gear();if(st.step===5)review();if(st.step===6)levelUp();if(st.step===7)$('#invroom').innerHTML=invRoom();save()}
+function all(){syncKit();if(st.tags.length>tagMax())st.tags.length=tagMax();if(!has('gift'))st.gifted=[];if(st.perks.length>perkMax())st.perks.length=perkMax();bar();steps();if(st.mode==='play'){const tb=st.tab||'weapons';if(tb==='weapons')$('#wpnroom').innerHTML=weaponRoom();if(tb==='armour')$('#armroom').innerHTML=gearRoom();if(tb==='inventory')$('#invroom').innerHTML=invRoom();if(tb==='level')levelUp();if(tb==='sheet')review()}else{origins();special();skills();perks();gear();if(st.step===5)review('#warnB','#reviewB')}save()}
 
 // ---------- events ----------
 document.addEventListener('click',e=>{
@@ -1006,7 +1039,9 @@ document.addEventListener('click',e=>{
   if(D.endfx){endFx(D.endfx);all();return}
   if(D.unadd){st.addict=(st.addict||[]).filter(x=>x!==D.unadd);all();return}
   if(D.hp){setHP(curHP()+(+D.hp));invMsg='';all();return}
+  if(D.luck){st.luckCur=Math.max(0,Math.min(d().luck,luckCur()+(+D.luck)));all();return}
   if(D.rad){st.rads=Math.max(0,(st.rads||0)+(+D.rad));if(st.hpCur!=null)st.hpCur=Math.min(st.hpCur,d().hp);invMsg='';all();return}
+  if(t.id==='luckfull'){st.luckCur=null;invMsg='Luck Points refilled.';all();return}
   if(t.id==='hpfull'){st.hpCur=null;invMsg='Back to full HP.';all();return}
   if(t.id==='endscene'){const gone=FX().filter(f=>f.dur==='this scene'||f.dur==='Brief');gone.forEach(f=>endFx(f.id,true));invMsg=gone.length?'Scene over: '+gone.map(f=>f.n).join(', ')+' wore off.':'Scene over. Nothing wore off.';all();return}
   if(t.id==='newsession'){st.doses={};invMsg='New session: dose counts reset.';all();return}
@@ -1021,7 +1056,13 @@ document.addEventListener('click',e=>{
   if(t.id==='roll'){rollAll();all();return}
   if(t.id==='trroll'){st.trinket=TRINK[d20()-1];all();return}
   if(t.id==='back'){st.step=Math.max(0,st.step-1);all();scrollTo(0,0);return}
-  if(t.id==='next'){if(st.step===7){if(t.dataset.sure){st=blank();delete t.dataset.sure}else{t.dataset.sure=1;t.textContent='Tap again to wipe';return}}else st.step++;all();scrollTo(0,0);return}
+  if(t.id==='next'){if(st.step===5){goPlay()}else st.step++;all();scrollTo(0,0);return}
+  if(t.id==='startplay'){goPlay();all();scrollTo(0,0);return}
+  if(t.id==='toplay'){st.mode='play';all();scrollTo(0,0);return}
+  if(t.id==='editchar'){st.mode='build';st.step=0;all();scrollTo(0,0);return}
+  if(t.id==='loadhdr'){st.mode='play';st.tab='sheet';all();$('#loadbox').hidden=false;$('#loadtxt').focus();return}
+  if(D.tab){st.tab=D.tab;all();scrollTo(0,0);return}
+  if(t.id==='wipe'){if(t.dataset.sure){st=blank();st.mode='build';$('#nm').value='';$('#cn').value='';all();scrollTo(0,0)}else{t.dataset.sure=1;t.textContent='Tap again to wipe this character'}return}
   if(t.id==='pdf'){makePDF();return}
   if(t.id==='json'){const code=saveCode();const box=$('#codebox'),ta=$('#codetxt');box.hidden=false;ta.value=code;ta.focus();ta.select();
     try{navigator.clipboard.writeText(code).then(()=>status('Save code copied — it’s also shown below.'),()=>status('Couldn’t copy automatically here — copy the code from the box below.'))}catch(e){status('Couldn’t copy automatically here — copy the code from the box below.')}
@@ -1032,7 +1073,7 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('change',e=>{const k=e.target.dataset.pick;if(k){st.picks[k]=e.target.value;all()}if(e.target.id==='xpv'){st.xp=Math.max(0,parseInt(e.target.value,10)||0);all()}if(e.target.id==='luall'){st.luall=e.target.checked;all()}if(e.target.dataset.wmod){const id=e.target.dataset.wmod,sl=e.target.dataset.slot;st.wmods[id]=st.wmods[id]||{};st.wmods[id][sl]=e.target.value||undefined;const i=winv().find(x=>x.id===id);if(i&&i.n==='Pipe Bolt-Action'&&e.target.value){if(sl==='Grip')delete st.wmods[id].Stock;if(sl==='Stock')delete st.wmods[id].Grip}if(i&&i.n==='Laser Musket'&&sl==='Muzzle'&&e.target.value&&!/Bracketed/.test(st.wmods[id].Barrel||'')){st.wmods[id].Muzzle=undefined;wmsg={};wmsg[id]='Fit a bracketed barrel before a muzzle mod.'}st.wopen=id;all();return}if(e.target.dataset.amset){setAmmo(e.target.dataset.amset,parseInt(e.target.value,10)||0);all();return}if(e.target.id==='amman'){st.ammoManual=e.target.checked;all();return}if(e.target.dataset.weq){st.weq[e.target.dataset.weq]=e.target.checked;all()}if(e.target.id==='loadfile'&&e.target.files&&e.target.files[0]){const f=e.target.files[0];f.text().then(loadSave,()=>status('Couldn’t read that file.'));e.target.value='';return}if(e.target.dataset.teq){st.tooleq=st.tooleq||{};st.tooleq[e.target.dataset.teq]=e.target.checked;all();return}if(e.target.id==='gmok'){st.gmOK=e.target.checked;flash('');all()}});
 document.addEventListener('input',e=>{const id=e.target.id;
-  if(id==='nm'){st.name=e.target.value;save()}else if(id==='cn'){st.concept=e.target.value;save()}else if(id==='notes'){st.notes=e.target.value;save()}else if(id==='trk'){st.trinket=e.target.value;save()}else if(id==='pkq'){perks()}else if(id==='luq'){st.luq=e.target.value;levelUp();const q=$('#luq');q.focus();q.setSelectionRange(q.value.length,q.value.length)}});
+  if(id==='nm'){st.name=e.target.value;save()}else if(id==='cn'){st.concept=e.target.value;save()}else if(id==='notes'||id==='notes2'){st.notes=e.target.value;save()}else if(id==='trk'){st.trinket=e.target.value;save()}else if(id==='pkq'){perks()}else if(id==='luq'){st.luq=e.target.value;levelUp();const q=$('#luq');q.focus();q.setSelectionRange(q.value.length,q.value.length)}});
 $('#pkall').addEventListener('change',perks);
 document.addEventListener('keydown',e=>{const inf=e.target.closest&&e.target.closest('[data-info]');if(inf&&(e.key==='Enter'||e.key===' ')){e.preventDefault();e.stopPropagation();inf.click()}},true);
 document.addEventListener('toggle',e=>{const w=e.target.dataset&&e.target.dataset.wo;if(w){if(e.target.open)st.wopen=w;else if(st.wopen===w)st.wopen=null}},true);
@@ -1057,12 +1098,13 @@ function summary(){
     conditions:[...FX().map(f=>f.n+' ('+(f.dur||'active')+')'),...(st.addict||[]).map(a=>'Addicted: '+a)].join('\n'),
     notes:[st.concept,st.notes].filter(Boolean).join('\n\n')};
 }
+function goPlay(){st.mode='play';st.played=1;st.tab=st.tab||'weapons'}
 function saveCode(){return btoa(unescape(encodeURIComponent(JSON.stringify(st))))}
 function loadSave(txt){
   txt=String(txt||'').trim();if(!txt){status('Paste a save code first.');return}
   let o=null;try{o=txt.startsWith('{')?JSON.parse(txt):JSON.parse(decodeURIComponent(escape(atob(txt.replace(/\s+/g,'')))))}catch(e){}
   if(!o||typeof o!=='object'||!('origin' in o)||!o.d){status('That doesn’t look like a save code from this creator — check you copied all of it.');return}
-  st=Object.assign(blank(),o);st.step=5;$('#nm').value=st.name||'';$('#cn').value=st.concept||'';all();$('#loadbox').hidden=true;$('#loadtxt').value='';
+  st=Object.assign(blank(),o);if(st.step>5)st.step=5;st.mode='play';st.played=1;st.tab='sheet';$('#nm').value=st.name||'';$('#cn').value=st.concept||'';all();$('#loadbox').hidden=true;$('#loadtxt').value='';
   status('Loaded '+(st.name||'your character')+'.');
 }
 // outside Claude (opened as a plain .html file or hosted elsewhere): use a normal browser download
