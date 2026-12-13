@@ -81,6 +81,26 @@ test.describe('GM tools — encounter tracker', () => {
     await expect(card.locator('.atk')).not.toContainText(/\bTN \d/);
   });
 
+  test('crit ranges: creatures crit at or under Melee/Guns, Other on a 1; characters on tagged skills', async ({ app, page }) => {
+    await app.open(gm({ gmTab: 'combat' }));
+    await page.selectOption('#fsel', 'Deathclaw');
+    await page.click('#fadd');
+    await page.selectOption('#fsel', 'Raider');
+    await page.click('#fadd');
+    const list = await foes(page);
+    const claw = page.locator(`#f-${list.find((f) => f.name === 'Deathclaw').id}`);
+    const cells = await claw.locator('.bmrow > div').evaluateAll((d) => d.map((x) => x.innerText.replace(/\s+/g, ' ').trim()));
+    const melee = cells.find((c) => c.startsWith('Melee'));
+    const n = +melee.split(' ')[1];
+    expect(melee).toBe(`Melee ${n} crit 1–${n}`);
+    expect(cells.find((c) => c.startsWith('Other'))).toMatch(/crit 1$/);
+    expect(cells.find((c) => c.startsWith('Body'))).not.toContain('crit');
+    const raider = page.locator(`#f-${list.find((f) => f.name === 'Raider').id}`);
+    const sk = await raider.locator('.tn.sk').innerText();
+    for (const m of sk.matchAll(/(\d+) tag crit 1–(\d+)/g)) expect(m[2]).toBe(m[1]);
+    expect(sk).toMatch(/tag crit 1–\d/);
+  });
+
   test('damage subtracts DR, immunity is respected, enemies can be defeated', async ({ app, page }) => {
     await app.open(gm({ gmTab: 'combat' }));
     await page.selectOption('#fsel', 'Radscorpion');

@@ -161,6 +161,7 @@ body.play main{padding-bottom:30px}body.play .bar .wrap{grid-template-columns:re
 .fstats>div{background:var(--bg);border-radius:8px;padding:4px 8px;display:flex;flex-direction:column}.fstats b{font-size:14px}
 .items.atk li{font-size:14.5px}
 .bmrow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin:8px 0 2px}.bmrow.sp{grid-template-columns:repeat(7,minmax(0,1fr))}
+.bmrow .crit{display:block;font-size:11px;color:#ffd75e;line-height:1.2}.tn.sk .crit{font-size:12px;color:var(--goldink);font-weight:600;white-space:nowrap}
 .bmrow>div{background:var(--blue);color:#fff;border-radius:8px;text-align:center;padding:3px 2px}.bmrow .tn{color:#cfdaf0;font-size:12px}.bmrow b{display:block;font:700 20px/1.1 "Barlow Condensed",sans-serif}
 .sk .pill{font-size:11px;padding:0 6px}
 .lootbox{border-top:1px dashed var(--line);margin-top:8px;padding-top:8px}
@@ -839,9 +840,10 @@ function hitFoe(e,dmg,ti,loc){
   e.log=msg;
 }
 const SPL=['S','P','E','C','I','A','L'];
+const critRange=n=>n>1?'1–'+Math.min(20,n):'1';
 function foeStats(f){
-  if(f.bm){const L=['Body','Mind','Melee','Guns','Other'];return `<div class="bmrow">${L.map((l,i)=>`<div><span class="tn">${l}</span><b>${f.bm[i]==null?'—':f.bm[i]}</b></div>`).join('')}</div><p class="tn">Melee and Guns count as tagged. Target number = Body or Mind + the skill.</p>`}
-  if(f.sp){return `<div class="bmrow sp">${SPL.map((l,i)=>`<div><span class="tn">${l}</span><b>${esc(String(f.sp[i]))}</b></div>`).join('')}</div><p class="tn sk">${Object.entries(f.sk||{}).map(([k,[r,t]])=>`${esc(k)} ${r}${t?' <span class="pill gold">tag</span>':''}`).join(' · ')}</p><p class="tn">Target number = attribute + skill.</p>`}
+  if(f.bm){const L=['Body','Mind','Melee','Guns','Other'];return `<div class="bmrow">${L.map((l,i)=>{const v=f.bm[i],n=+v;return `<div><span class="tn">${l}</span><b>${v==null?'—':v}</b>${i<2||v==null||isNaN(n)?'':`<span class="crit">crit ${i<4?critRange(n):'1'}</span>`}</div>`}).join('')}</div><p class="tn">Target number = Body or Mind + the skill. Melee and Guns count as tagged, so any d20 at or under the skill is a crit; Other crits on a 1 only.</p>`}
+  if(f.sp){return `<div class="bmrow sp">${SPL.map((l,i)=>`<div><span class="tn">${l}</span><b>${esc(String(f.sp[i]))}</b></div>`).join('')}</div><p class="tn sk">${Object.entries(f.sk||{}).map(([k,[r,t]])=>`${esc(k)} ${r}${t?` <span class="pill gold">tag</span> <span class="crit">crit ${critRange(+r)}</span>`:''}`).join(' · ')}</p><p class="tn">Target number = attribute + skill. Tagged skills crit on any d20 at or under the rank; other skills crit on a 1 only.</p>`}
   return '';
 }
 function encRoom(){
