@@ -41,3 +41,22 @@ test('desktop uses the full screen width (wide GM combat view)', async ({ app, p
   const tops = await page.locator('.foe').evaluateAll((c) => c.map((x) => Math.round(x.getBoundingClientRect().top)));
   expect(new Set(tops).size).toBe(1); // four enemies side by side
 });
+
+test('icons toggle: on by default, off restores the plain look, and it is remembered', async ({ app, page }) => {
+  await app.open(vaultDweller({ tab: 'armour' }));
+  const body = page.locator('body');
+  await expect(body).toHaveClass(/icons/);
+  await expect(page.locator('#icontoggle')).toHaveText('Icons on');
+  const visibleIcons = () => page.locator('.ic:visible').count();
+  expect(await visibleIcons()).toBeGreaterThan(10);
+  // body-part figure on the DR table, with the right part lit
+  await expect(page.locator('td', { hasText: /^Left arm$/ }).locator('svg.body rect.on')).toHaveCount(1);
+  await page.click('#icontoggle');
+  await expect(page.locator('#icontoggle')).toHaveText('Icons off');
+  await expect(body).not.toHaveClass(/icons/);
+  expect(await visibleIcons()).toBe(0);
+  await page.reload();
+  await expect(page.locator('#icontoggle')).toHaveText('Icons off');
+  // text is unchanged by icons (screen readers and copy/paste)
+  expect((await app.dr())['Left arm']).toEqual(['2', '1', '2']);
+});

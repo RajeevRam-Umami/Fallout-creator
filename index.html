@@ -52,7 +52,7 @@ header p{margin:6px 0 14px;color:#cfdaf0;max-width:62ch}
 .steps button.done::after{content:" ✓"}
 </style>
 <header><div class="wrap">
-<div class="mode" id="modebar"></div>
+<div class="mode"><span id="modebar" style="display:contents"></span><button id="icontoggle" type="button" title="Show icons and colour-coded indicators" aria-pressed="true">Icons on</button></div>
 <h1 id="htitle">Build your wasteland survivor</h1>
 <p id="hsub">A guided Fallout 2d20 character creator. Every choice explains what it does at the table, the numbers update as you go, and at the end you play your character here or take a fillable PDF sheet.</p>
 <p class="errleg" style="margin:-6px 0 12px;font-size:14px"><span class="info" style="margin:0 6px 0 0;background:var(--gold);color:#1b2a44" aria-hidden="true">i</span>Marks rules that Modiphius’s official errata changed from the first printing. Tap it to see what changed.</p>
@@ -67,6 +67,24 @@ header p{margin:6px 0 14px;color:#cfdaf0;max-width:62ch}
 .stat b{display:block;font:700 22px/1.1 "Barlow Condensed",sans-serif}
 .stat span{font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
 .stat.flash{box-shadow:0 0 0 2px var(--gold)}
+
+/* icons & indicators (header toggle) */
+.ic{display:none}
+body.icons .ic{display:inline-block;width:1.05em;height:1.05em;vertical-align:-.17em;margin-right:.3em;flex:none;fill:currentColor}
+body.icons .ic.body{width:1em;height:1.35em;vertical-align:-.3em}body.icons .foe [role=status]>.ic.body{width:1.5em;height:2em;float:left;margin:0 .45em 0 0}
+.ic.body rect,.ic.body circle{fill:currentColor;opacity:.25}.ic.body .on{opacity:1;fill:#e8590c}
+body.icons .k-physical{--k:#475569}body.icons .k-energy{--k:#0e7490}body.icons .k-radiation{--k:#4d7c0f}body.icons .k-radioactive{--k:#4d7c0f}
+body.icons .k-poison{--k:#7e22ce}body.icons .k-piercing{--k:#c2410c}body.icons .k-vicious{--k:#b91c1c}body.icons .k-stun{--k:#a16207}
+body.icons .k-burst{--k:#be185d}body.icons .k-spread{--k:#6d28d9}body.icons .k-persistent{--k:#c2410c}body.icons .k-breaking{--k:#78350f}
+body.icons .k-blast{--k:#9f1239}body.icons .k-good{--k:#0f766e}body.icons .k-bad{--k:#9a3412}body.icons .k-neutral{--k:#475569}
+body.icons .k-ok{--k:#15803d}body.icons .k-imm{--k:#1d4ed8}body.icons .k-hp{--k:#e03131}body.icons .k-def{--k:#1d4ed8}body.icons .k-init{--k:#0e7490}
+body.icons .k-carry{--k:#78350f}body.icons .k-melee{--k:#b91c1c}body.icons .k-luck{--k:#15803d}body.icons .k-tag{--k:#8a6d00}
+body.icons [class*="k-"]>.ic,body.icons .kw>.ic{color:var(--k)}
+body.icons .pill[class*="k-"]:not(.k-tag){background:color-mix(in srgb,var(--k) 14%,#fff);color:var(--k);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--k) 35%,#fff)}
+body.icons .status [class*="k-"]>.ic{color:#fff}body.icons .status .k-hp>.ic{color:#ff8787}body.icons .status .k-luck>.ic{color:#8ce99a}
+.kw{white-space:nowrap}
+#icontoggle{display:inline-flex;align-items:center}body:not(.icons) #icontoggle{opacity:.75}
+body.icons #icontoggle .ic{color:var(--gold)}
 </style>
 <div class="bar"><div class="wrap" id="bar"></div></div>
 
@@ -163,11 +181,16 @@ body.play main{padding-bottom:30px}body.play .bar .wrap{grid-template-columns:re
 .dmgrow{display:grid;grid-template-columns:1fr 1fr;gap:6px;align-items:center;width:100%}.dmgrow input[type=number],.dmgrow select{width:100%;max-width:none;min-width:0}.dmgrow .btn{min-height:44px}
 .fstats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 0}
 .fstats>div{background:var(--bg);border-radius:8px;padding:4px 8px;display:flex;flex-direction:column}.fstats b{font-size:14px}
-.items.atk li{font-size:14.5px}
+.items.atk li{font-size:14.5px;display:flex;flex-wrap:wrap;gap:2px 8px;align-items:baseline}
+.atkcrit{font-size:12.5px;color:var(--mute);white-space:nowrap}.atkcrit.tag{color:var(--goldink)}.atkcrit b{font-weight:700}
+.sklist{margin:8px 0 4px}.skt{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:6px}.skt>.tn{width:100%;font-weight:600}
+.skc{background:#fff6d6;border:1px solid #ecd27a;border-radius:8px;padding:3px 8px;font-size:14px;display:inline-flex;gap:6px;align-items:baseline}.skc .crit{font-size:12px;color:var(--goldink);font-weight:700}
+.sko{font-size:13px;margin:0}.sko span{font-weight:600}
 .bmrow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin:8px 0 2px}.bmrow.sp{grid-template-columns:repeat(7,minmax(0,1fr))}
 .bmrow .crit{display:block;font-size:11px;color:#ffd75e;line-height:1.2}.tn.sk .crit{font-size:12px;color:var(--goldink);font-weight:600;white-space:nowrap}
 .bmrow>div{background:var(--blue);color:#fff;border-radius:8px;text-align:center;padding:3px 2px}.bmrow .tn{color:#cfdaf0;font-size:12px}.bmrow b{display:block;font:700 20px/1.1 "Barlow Condensed",sans-serif}
 .sk .pill{font-size:11px;padding:0 6px}
+.ginfo{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:8px 0}.ginfo .ghead{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.ginfo .ghead .tagbtn{margin-left:auto}.ginfo dl{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;margin:6px 0 0;font-size:14px}.ginfo dt{color:var(--mute)}.ginfo dd{margin:0}
 .lootbox{border-top:1px dashed var(--line);margin-top:8px;padding-top:8px}
 .loot li{display:flex;gap:8px;justify-content:space-between;align-items:center;flex-wrap:wrap}.loot li.got b{text-decoration:line-through;color:var(--mute)}
 .glist{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));align-items:start}
@@ -756,7 +779,7 @@ function gmRoom(){
       const rows=t.rows.map((x,i)=>`<tr class="${hl.has(i)?'hit':''}" data-gpick="${t.id}" data-gi="${i}" tabindex="0"><td class="rn">${x[0]===x[1]?x[0]:x[0]+'–'+x[1]}</td><td>${esc(x[2])}</td></tr>`).join('');
       body=`<details ${st.gmOpen&&st.gmOpen[t.id]?'open':''} data-gopen="${t.id}"><summary>Show table (${t.rows.length} ${t.rows.length===1?'row':'rows'})</summary><div class="scroll"><table class="gt">${rows}</table></div></details>`;
     }
-    const resHTML=r?`<div class="gres"><span class="tn">${r.picked?'Picked':'Rolled'} ${esc(String(r.roll))}</span><b>${esc(r.txt)}</b>${r.note?`<span class="tn">${esc(r.note)}</span>`:''}${r.give&&canGive()?`<button class="btn" data-ggive="${t.id}" ${r.given?'disabled':''}>${r.given?(remoteTarget()?'Sent ✓':'Added ✓'):(remoteTarget()?'Send to ':'Add to ')+esc(targetName())}</button>`:''}${r.gmsg?`<span class="tn">${esc(r.gmsg)}</span>`:''}</div>`:'';
+    const resHTML=r?`<div class="gres"><span class="tn">${r.picked?'Picked':'Rolled'} ${esc(String(r.roll))}</span><b>${esc(r.txt)}</b>${r.note?`<span class="tn">${esc(r.note)}</span>`:''}${r.give&&canGive()?`<button class="btn" data-ggive="${t.id}" ${r.given?'disabled':''}>${r.given?(remoteTarget()?'Sent ✓':'Added ✓'):(remoteTarget()?'Send to ':'Add to ')+esc(targetName())}</button>`:''}${r.gmsg?`<span class="tn">${esc(r.gmsg)}</span>`:''}</div>${lootInfoHTML(r.parts)}`:'';
     return `<div class="card gcard" id="g-${t.id}"><div class="ghead"><h3>${esc(t.n)}${t.err?ib(t.err,'g'+t.id):''}</h3>${t.d?`<span class="pill">${t.d}</span>`:''}<span class="tn">p.${t.p}</span></div>
     ${t.err?it(t.err,'g'+t.id):''}${t.how?`<p class="tn">${esc(t.how)}</p>`:''}
     ${t.id==='cd'?`<div style="display:flex;gap:8px;align-items:center;margin-bottom:8px"><label class="f" for="gcd" style="margin:0">Dice</label><input type="number" id="gcd" min="1" max="30" value="${+(st.gmCD||4)}" style="width:80px"></div>`:''}
@@ -764,6 +787,36 @@ function gmRoom(){
     ${resHTML}${t.id==='cd'||t.id==='junk'?'':body}</div>`;
   };
   return `${targetBar()}<p class="lede">${esc(intro)}</p>${cat==='combat'?encRoom()+'<h3 style="margin:18px 0 8px">Combat tables</h3>':''}<div class="glist">${GMT.filter(t=>t.c===cat).map(card).join('')}</div>`;
+}
+// ---------- what a rolled item is (shown under GM roll results, so the GM can describe it) ----------
+const RNGN={C:'Close',M:'Medium',L:'Long',X:'Extreme'};
+const itemEff=x=>{const e=x.e,o=[];if(e.hp)o.push('+'+e.hp+' HP');if(e.rh)o.push('−'+e.rh+' rads');if(e.mhp)o.push('+'+e.mhp+' max HP');if(e.dr)Object.entries(e.dr).forEach(([k,v])=>o.push('+'+v+' '+{p:'physical',e:'energy',r:'radiation'}[k]+' DR'));if(e.cd)o.push('+'+e.cd+' CD all attacks');if(e.mcd)o.push('+'+e.mcd+' CD melee');if(e.carry)o.push('+'+e.carry+' lb carry');if(e.pack)o.push('+'+e.pack+'×STR carry');if(e.note)o.push(e.note);if(e.cure)o.push('cures addictions');if(e.irr)o.push('irradiated (roll CD for rads)');if(e.alc)o.push('alcoholic');if(e.add)o.push('addictive '+e.add);if(e.dur&&e.dur!=='Instant')o.push('lasts: '+e.dur);return o};
+const lbs=w=>w==null?'':w===0?'under 1 lb':w+' lb';
+function lootInfo(raw){
+  let name=String(raw||'').replace(/\*+$/,'').replace(/\s*\(.*\)$/,'').replace(/\*+$/,'').trim();const lead=name.match(/^(\d+) (.*)$/);if(lead)name=lead[2];if(!name)return null;
+  const low=name.toLowerCase();
+  const wk=Object.keys(W).find(w=>w.toLowerCase()===low||w.toLowerCase()===low.replace(/s$/,''))||(WEAP_MAP[name]&&WEAP_MAP[name][0]);
+  if(wk){const [sk,dm,ef,ty,fr,rg,q,x]=W[wk],mods=WEAP_MAP[name]&&Object.values(WEAP_MAP[name][1]).join(', ');
+    const facts=[['Skill',sk],['Damage',dm+' CD'+(ef?' '+ef:'')+' '+ty],fr!==''?['Fire rate',fr]:null,rg?['Range',RNGN[rg]||rg]:null,q?['Qualities',q]:null,AMMO[wk]?['Ammo',AMMO[wk]]:null,WW[wk]!=null?['Weight',lbs(WW[wk])]:null,mods?['Mods fitted',mods]:null].filter(Boolean);
+    return{title:name+(wk!==name?' ('+wk+')':''),kind:'Weapon',facts,note:x}}
+  const fixA=name.replace(/Armor Piece$/,'Chest Piece').replace(/Chest piece$/,'Chest Piece').replace(/^Combat Armor (Chest Piece|Leg|Arm)$/,'Combat $1').replace(/^Leather (Leg|Arm)$/,'Leather $1').replace(/Brotherhood Scribe's Armor/,'Brotherhood Scribe’s Armor');
+  const ap=APN(fixA)||APN(name);
+  if(ap){const typ={cloth:'Clothing',outfit:'Outfit',head:'Headgear',piece:'Armour piece',plating:'Plating',rarm:'Robot armour'}[ap.t]||'Apparel';
+    const cov=({body:'arms, legs, torso',headbody:'head, arms, legs, torso',head:'head',torso:'torso',allbody:'arms, legs, torso',all:'everything',arm:'one arm',leg:'one leg',arms:'one arm'})[ap.L]||ap.L;
+    const facts=[['Covers',cov],['DR',`${ap.p} physical / ${ap.e} energy / ${ap.r==='Imm'||ap.r===IMM?'immune to':ap.r} radiation`],ap.cw?['Carry',(ap.cw>0?'+':'')+ap.cw+' lb']:null,AW[ap.n]!=null?['Weight',lbs(AW[ap.n])]:null].filter(Boolean);
+    return{title:ap.n,kind:typ,facts,note:ap.x}}
+  const itn=ITN(name)||ITN(name.replace(/s$/,''))||ITEMS.find(i=>i.n.toLowerCase()===low);
+  if(itn){const eff=itemEff(itn);return{title:itn.n,kind:ICAT[itn.cat]||'Item',facts:[eff.length?['Effect',eff.join(' · ')]:null,['Weight',lbs(itn.w)]].filter(Boolean)}}
+  const set=/^(.+) Armor$/.exec(name);if(set){const pre=set[1].replace(/^Vault-Tec$/,'Vault-Tec Security');const ps=AP.filter(a=>a.n.startsWith(pre+' ')&&a.n!==name&&/(Chest Piece|Arm|Leg|Helmet|Armor)$/.test(a.n));
+    if(ps.length)return{title:name,kind:'Armour set — roll a hit location for the piece',facts:ps.map(a=>[a.n.slice(pre.length+1)||a.n,`DR ${a.p} / ${a.e} / ${a.r===IMM?'Imm':a.r}${AW[a.n]!=null?' · '+lbs(AW[a.n]):''}`]),note:'DR is physical / energy / radiation.'}}
+  const amk=Object.values(AMMO).find(a=>{const l=a.toLowerCase(),n=low.replace(/ (rounds?|ammo)$/,'');return [low,n,low.replace(/s$/,'')].includes(l)||l+'s'===n});
+  if(amk){const users=Object.keys(AMMO).filter(w=>AMMO[w]===amk);return{title:amk,kind:'Ammunition',facts:[['Used by',users.join(', ')]]}}
+  return null;
+}
+function lootInfoHTML(parts){
+  const L=(parts||[]).flatMap(p=>String(p).split(/,\s*(?=\d)|\s\+\s/)).map(lootInfo).filter(Boolean);if(!L.length)return'';
+  return L.map(i=>{const plain=`${i.title} (${i.kind}). `+i.facts.map(([k,v])=>k+': '+v).join('. ')+(i.note?'. '+i.note:'');
+    return `<div class="ginfo"><div class="ghead"><b>${esc(i.title)}</b><span class="pill">${esc(i.kind)}</span><button class="tagbtn" data-copy="${esc(plain)}">Copy for player</button></div><dl>${i.facts.map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(String(v))}</dd>`).join('')}</dl>${i.note?`<p class="tn">${esc(i.note)}</p>`:''}</div>`}).join('');
 }
 function gmSet(t,rowsIdx,roll,picked,qty){
   const txts=rowsIdx.map(i=>t.rows[i][2]);
@@ -853,9 +906,16 @@ const SPL=['S','P','E','C','I','A','L'];
 const critRange=n=>n>1?'1–'+Math.min(20,n):'1';
 function foeStats(f){
   if(f.bm){const L=['Body','Mind','Melee','Guns','Other'];return `<div class="bmrow">${L.map((l,i)=>{const v=f.bm[i],n=+v;return `<div><span class="tn">${l}</span><b>${v==null?'—':v}</b>${i<2||v==null||isNaN(n)?'':`<span class="crit">crit ${i<4?critRange(n):'1'}</span>`}</div>`}).join('')}</div><p class="tn">Target number = Body or Mind + the skill. Melee and Guns count as tagged, so any d20 at or under the skill is a crit; Other crits on a 1 only.</p>`}
-  if(f.sp){return `<div class="bmrow sp">${SPL.map((l,i)=>`<div><span class="tn">${l}</span><b>${esc(String(f.sp[i]))}</b></div>`).join('')}</div><p class="tn sk">${Object.entries(f.sk||{}).map(([k,[r,t]])=>`${esc(k)} ${r}${t?` <span class="pill gold">tag</span> <span class="crit">crit ${critRange(+r)}</span>`:''}`).join(' · ')}</p><p class="tn">Target number = attribute + skill. Tagged skills crit on any d20 at or under the rank; other skills crit on a 1 only.</p>`}
+  if(f.sp){return `<div class="bmrow sp">${SPL.map((l,i)=>`<div><span class="tn">${l}</span><b>${esc(String(f.sp[i]))}</b></div>`).join('')}</div>${skillBlock(f)}<p class="tn">Target number = attribute + skill. Tagged skills crit on any d20 at or under the rank; other skills crit on a 1 only.</p>`}
   return '';
 }
+function skillBlock(f){const E=Object.entries(f.sk||{}).sort((a,b)=>b[1][0]-a[1][0]||a[0].localeCompare(b[0]));const T=E.filter(x=>x[1][1]),O=E.filter(x=>!x[1][1]);
+  return `<div class="sklist">${T.length?`<div class="skt"><span class="tn">Tagged skills</span>${T.map(([k,[r]])=>`<span class="skc"><b>${esc(k)}</b> ${r}<span class="crit">crit ${critRange(+r)}</span></span>`).join('')}</div>`:''}${O.length?`<p class="tn sko"><span>Other skills (crit on a 1):</span> ${O.map(([k,[r]])=>esc(k)+' '+r).join(' · ')}</p>`:''}</div>`}
+// which skill an attack uses, its rank and crit range: creatures use Melee/Guns (tagged) or Other; characters their skill list
+function atkSkill(f,a){const m=String(a).match(/\b(?:STR|PER|END|CHA|INT|AGI|LCK|BODY|MIND)\s*\+\s*([A-Za-z ]+?)\s*(?:,|$)/i);if(!m)return null;const sk=m[1].trim();
+  if(f.bm){const i={melee:2,guns:3,other:4}[sk.toLowerCase()];if(i==null)return null;const v=f.bm[i];if(v==null)return null;return{sk,r:v,crit:i<4?critRange(+v):'1',tag:i<4}}
+  const e=Object.entries(f.sk||{}).find(([k])=>k.toLowerCase()===sk.toLowerCase());const r=e?+e[1][0]:0,tag=!!(e&&e[1][1]);return{sk,r,crit:tag?critRange(r):'1',tag}}
+function atkLi(f,a){const k=atkSkill(f,a);return `<li><span>${esc(a)}</span>${k?`<span class="atkcrit${k.tag?' tag':''}">${esc(k.sk)} ${k.r}${k.tag?' · tag':''} · <b>crit ${k.crit}</b></span>`:''}</li>`}
 function encRoom(){
   const E=encList().slice().sort((a,b)=>b.i-a.i);
   const opts=FOECAT.map(c=>`<optgroup label="${c}">${FOES.filter(f=>f.c===c).sort((a,b)=>a.lv-b.lv).map(f=>`<option value="${esc(f.n)}" ${st.encFsel===f.n?'selected':''}>${esc(f.n)} (L${f.lv}, ${f.hp} HP)</option>`).join('')}</optgroup>`).join('');
@@ -873,7 +933,7 @@ function encRoom(){
     ${foeStats(f)}
     <div class="fstats"><div><span class="tn">Initiative</span><b>${f.i}</b></div><div><span class="tn">Defense</span><b>${esc(String(f.df))}</b></div>${dr}</div>
     ${f.hpn?`<p class="tn">HP note: ${esc(f.hpn)}</p>`:''}
-    <ul class="items atk">${(f.a||[]).map(a=>`<li>${esc(a)}</li>`).join('')}</ul>
+    <ul class="items atk">${(f.a||[]).map(a=>atkLi(f,a)).join('')}</ul>
     ${f.x?`<p class="tn">${esc(f.x)}</p>`:''}
     ${f.s&&f.s!=='None'?`<details><summary class="tn">Special abilities</summary><p class="tn">${esc(f.s)}</p></details>`:''}
     <div class="lootbox"><div class="ghead"><b>On the body</b><button class="tagbtn" data-froll="${e.id}">${e.loot?'Re-roll loot':'Roll loot'}</button></div>
@@ -1026,6 +1086,84 @@ function campRoom(){
   <div class="tools"><button class="btn ghost" id="grefresh">Refresh</button><button class="btn ghost" id="gclose">Close campaign on this device</button></div></div>
   <div class="glist">${(roster||[]).map(playerCard).join('')||'<p class="tn">No players yet. Share the player code.</p>'}</div>`;
 }
+
+// ---------- icons & indicators (toggle in the header) ----------
+const UIKEY='fo2d20-ui-v1';
+let UI={icons:true};try{UI=Object.assign(UI,JSON.parse(localStorage.getItem(UIKEY)||'{}'))}catch(e){}
+const saveUI=()=>{try{localStorage.setItem(UIKEY,JSON.stringify(UI))}catch(e){}};
+const SV=(b,vb='0 0 24 24')=>`<svg class="ic" viewBox="${vb}" aria-hidden="true" focusable="false">${b}</svg>`;
+const IC={
+  physical:SV('<path d="M12 2l2.2 5.6L20 6l-3.2 5 4.6 3.6-5.9.6.7 5.8L12 17.4 7.8 21l.7-5.8-5.9-.6L7.2 11 4 6l5.8 1.6z" fill="currentColor"/>'),
+  energy:SV('<path d="M13.5 2L5 13.5h5.5L9.5 22 19 9.5h-5.6z" fill="currentColor"/>'),
+  radiation:SV('<circle cx="12" cy="12" r="2.2" fill="currentColor"/><path d="M12 9.2L8.6 3.4A10 10 0 0 0 2.6 13.2h6.6a2.8 2.8 0 0 1 2.8-4zM14.8 13.2h6.6a10 10 0 0 0-6-9.8L12 9.2a2.8 2.8 0 0 1 2.8 4zM13.4 14.4a2.8 2.8 0 0 1-2.8 0l-3.3 5.8a10 10 0 0 0 9.4 0z" fill="currentColor"/>'),
+  poison:SV('<path d="M12 2.5S5.5 10 5.5 14.5a6.5 6.5 0 0 0 13 0C18.5 10 12 2.5 12 2.5z" fill="currentColor"/><circle cx="10" cy="15" r="1.3" fill="#fff"/><circle cx="14" cy="13" r="1" fill="#fff"/>'),
+  piercing:SV('<path d="M3 21l11-11M14 4h6v6M20 4L10 14" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>'),
+  vicious:SV('<path d="M5 3c2 5 2 10 0 18M12 2c2.4 6 2.4 13 0 20M19 3c2 5 2 10 0 18" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round"/>'),
+  stun:SV('<path d="M12 3l1.8 4.6L18.5 6l-2.3 4.3L21 12l-4.8 1.7 2.3 4.3-4.7-1.6L12 21l-1.8-4.6-4.7 1.6 2.3-4.3L3 12l4.8-1.7L5.5 6l4.7 1.6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>'),
+  burst:SV('<circle cx="5" cy="12" r="2.6" fill="currentColor"/><circle cx="12" cy="12" r="2.6" fill="currentColor"/><circle cx="19" cy="12" r="2.6" fill="currentColor"/>'),
+  spread:SV('<path d="M3 12h4M7 12l13-7M7 12h14M7 12l13 7" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round"/>'),
+  persistent:SV('<path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-4.5 2-7 2 1.5 2.5 3 2.5 4.5C13 9.5 12.5 5 12 2z" fill="currentColor"/>'),
+  breaking:SV('<path d="M4 4h16v16H4z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 4l-2 5 4 3-3 4 1 4" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linejoin="round"/>'),
+  blast:SV('<circle cx="12" cy="12" r="4" fill="currentColor"/><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="3 2.5"/>'),
+  heart:SV('<path d="M12 21s-8-5.2-8-11a4.6 4.6 0 0 1 8-3 4.6 4.6 0 0 1 8 3c0 5.8-8 11-8 11z" fill="currentColor"/>'),
+  shield:SV('<path d="M12 2l8 3v6c0 5-3.4 9.3-8 11-4.6-1.7-8-6-8-11V5z" fill="currentColor"/>'),
+  init:SV('<circle cx="12" cy="13.5" r="7.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M12 13.5V9.5M10 2.5h4M18.5 6l1.5-1.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>'),
+  carry:SV('<path d="M8 7V5a4 4 0 0 1 8 0v2" fill="none" stroke="currentColor" stroke-width="2.2"/><rect x="4" y="7" width="16" height="14" rx="3" fill="currentColor"/><rect x="9" y="12" width="6" height="2.4" rx="1" fill="#fff"/>'),
+  melee:SV('<path d="M14.5 3H21v6.5L9 21.5 2.5 15z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M6 12l6 6" stroke="currentColor" stroke-width="2.2"/>'),
+  luck:SV('<circle cx="8.5" cy="8.5" r="4" fill="currentColor"/><circle cx="15.5" cy="8.5" r="4" fill="currentColor"/><circle cx="8.5" cy="15.5" r="4" fill="currentColor"/><circle cx="15.5" cy="15.5" r="4" fill="currentColor"/><path d="M15 15l5 6" stroke="currentColor" stroke-width="2"/>'),
+  check:SV('<path d="M4 12.5l5 5L20 6.5" stroke="currentColor" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>'),
+  star:SV('<path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17l-5.9 3.3 1.3-6.5-4.9-4.5 6.6-.8z" fill="currentColor"/>'),
+  good:SV('<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M8 12.5l3 3 5-6" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round"/>'),
+  bad:SV('<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M12 7v6M12 16.5v.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>'),
+  hands:SV('<rect x="2" y="9" width="7" height="9" rx="2.5" fill="currentColor"/><rect x="15" y="9" width="7" height="9" rx="2.5" fill="currentColor"/><path d="M9 13.5h6" stroke="currentColor" stroke-width="2.2"/>'),
+  // tabs
+  gun:SV('<path d="M2 7h17l2 2v3h-9l-1 2H9l-1.5 6H3l2-7H2z" fill="currentColor"/>'),
+  armour:SV('<path d="M8 2l4 2 4-2 5 3-2 5-2-1v13H7V9L5 10 3 5z" fill="currentColor"/>'),
+  bag:SV('<path d="M7 8V6a5 5 0 0 1 10 0v2" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M3.5 8h17l-1.5 13H5z" fill="currentColor"/>'),
+  up:SV('<path d="M12 3l8 8h-5v10H9V11H4z" fill="currentColor"/>'),
+  doc:SV('<path d="M6 2h8l5 5v15H6z" fill="currentColor"/><path d="M9 12h7M9 16h7" stroke="#fff" stroke-width="1.8"/>'),
+  people:SV('<circle cx="8" cy="8" r="3.5" fill="currentColor"/><circle cx="17" cy="9" r="3" fill="currentColor"/><path d="M1.5 20a6.5 6.5 0 0 1 13 0zM13.5 20a5 5 0 0 1 9 0z" fill="currentColor"/>'),
+  crate:SV('<path d="M3 7l9-4 9 4v10l-9 4-9-4z" fill="currentColor"/><path d="M3 7l9 4 9-4M12 11v10" stroke="#fff" stroke-width="1.6" fill="none"/>'),
+  pin:SV('<path d="M12 22s7-7.5 7-12.5a7 7 0 0 0-14 0C5 14.5 12 22 12 22z" fill="currentColor"/><circle cx="12" cy="9.5" r="2.6" fill="#fff"/>'),
+  swords:SV('<path d="M4 3l9 9M3 4l1-1M20 3l-9 9M21 4l-1-1M9 15l-4 4M15 15l4 4M7 13l4 4M17 13l-4 4" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>'),
+  fire:SV('<path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-4.5 2-7 2 1.5 2.5 3 2.5 4.5C13 9.5 12.5 5 12 2z" fill="currentColor"/>'),
+  person:SV('<circle cx="12" cy="7" r="4" fill="currentColor"/><path d="M4 22a8 8 0 0 1 16 0z" fill="currentColor"/>'),
+  imm:SV('<path d="M12 2l8 3v6c0 5-3.4 9.3-8 11-4.6-1.7-8-6-8-11V5z" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M8.5 12l2.5 2.5 4.5-5" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round"/>'),
+};
+// body figure with one part lit up. Seen from behind, so "left arm" is on the left.
+function bodyIcon(parts){const on=p=>parts.includes(p)?'class="on"':'';
+  return `<svg class="ic body" viewBox="0 0 20 26" aria-hidden="true" focusable="false"><circle ${on('head')} cx="10" cy="4" r="3.3"/><rect ${on('torso')} x="6.4" y="8" width="7.2" height="8.6" rx="1.6"/><rect ${on('larm')} x="2.2" y="8.2" width="3.4" height="9" rx="1.6"/><rect ${on('rarm')} x="14.4" y="8.2" width="3.4" height="9" rx="1.6"/><rect ${on('lleg')} x="6.4" y="17.4" width="3.2" height="8" rx="1.5"/><rect ${on('rleg')} x="10.4" y="17.4" width="3.2" height="8" rx="1.5"/></svg>`}
+const PARTS={'head':['head'],'optics':['head'],'face':['head'],'torso':['torso'],'main body':['torso'],
+  'left arm':['larm'],'right arm':['rarm'],'arm 1':['larm'],'arm 2':['rarm'],'arm 3':['larm','rarm'],'arm':['larm','rarm'],'arms':['larm','rarm'],
+  'left leg':['lleg'],'right leg':['rleg'],'leg':['lleg','rleg'],'legs':['lleg','rleg'],'thruster':['lleg','rleg'],'all':['head','torso','larm','rarm','lleg','rleg']};
+// exact labels → [icon, colour key]
+const KW={physical:['physical','physical'],phys:['physical','physical'],energy:['energy','energy'],radiation:['radiation','radiation'],rad:['radiation','radiation'],
+  poison:['poison','poison'],'poison dr':['poison','poison'],radioactive:['radiation','radioactive'],piercing:['piercing','piercing'],vicious:['vicious','vicious'],
+  stun:['stun','stun'],burst:['burst','burst'],spread:['spread','spread'],persistent:['persistent','persistent'],breaking:['breaking','breaking'],blast:['blast','blast'],
+  hp:['heart','hp'],'max hp':['heart','hp'],defense:['shield','def'],initiative:['init','init'],carry:['carry','carry'],'carry weight':['carry','carry'],
+  'melee bonus':['melee','melee'],'melee damage bonus':['melee','melee'],'luck points':['luck','luck'],luck:['luck','luck'],
+  equipped:['check','ok'],worn:['check','ok'],tag:['star','tag'],tagged:['star','tag'],imm:['imm','imm'],
+  reliable:['good','good'],accurate:['good','good'],'close quarters':['good','good'],'night vision':['good','good'],recon:['good','good'],silent:['good','good'],suppressed:['good','good'],
+  unreliable:['bad','bad'],inaccurate:['bad','bad'],'two-handed':['hands','neutral'],throwing:['neutral','neutral'],thrown:['neutral','neutral'],gatling:['burst','neutral'],mine:['blast','neutral'],debilitating:['bad','vicious']};
+const TABIC={weapons:'gun',armour:'armour',inventory:'bag',level:'up',sheet:'doc',camp:'people',loot:'crate',enc:'pin',combat:'swords',surv:'fire',chars:'person'};
+const kwKey=t=>{t=t.trim().toLowerCase().replace(/^(hp|luck) · max \d+$/,'$1').replace(/\s+\d+$/,'');return KW[t]?t:''};
+const KWRE=/\b(Physical|Energy(?! Weapons)|Radiation|Radioactive|Poison|Piercing(?: \d+)?|Vicious|Stun|Burst|Spread|Persistent|Breaking|Blast)\b/g,KWT=new RegExp(KWRE.source);
+function wrapWords(el){ // add a small coloured icon in front of damage words, keeping the text itself unchanged
+  const w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT),nodes=[];let n;while((n=w.nextNode()))if(KWT.test(n.nodeValue)&&!n.parentElement.closest('.kw,select,option,button,svg,input,textarea,.atkcrit'))nodes.push(n);
+  nodes.forEach(t=>{const span=document.createElement('span');span.innerHTML=esc(t.nodeValue).replace(KWRE,m=>{const k=kwKey(m);return `<span class="kw k-${KW[k][1]}">${IC[KW[k][0]]}${m}</span>`});t.replaceWith(...span.childNodes)})}
+function partsOf(txt){const dot=String(txt).match(/· ([a-z ,\/]+)$/i);if(dot){const ps=[...new Set(dot[1].toLowerCase().split(/,|\//).flatMap(x=>PARTS[x.trim()]||[]))];if(ps.length)return ps}const m=String(txt).toLowerCase().match(/(?:location d20 \d+: |aimed at |· )(head|optics|face|torso|main body|left arm|right arm|arm [123]|left leg|right leg|thruster|arms?|legs?)\b/);return m?PARTS[m[1]]:null}
+function decorate(){
+  document.querySelectorAll('[data-tab]:not([data-ic]),[data-gtab]:not([data-ic])').forEach(b=>{b.dataset.ic=1;const k=TABIC[b.dataset.tab||b.dataset.gtab];if(k)b.insertAdjacentHTML('afterbegin',IC[k])});
+  document.querySelectorAll('.pill:not([data-ic]),td:not([data-ic]),th:not([data-ic]),span.tn:not([data-ic]),.stat>span:not([data-ic]),.status>div>span:first-child:not([data-ic]),.fstats b:not([data-ic])').forEach(el=>{
+    el.dataset.ic=1;if(el.children.length&&!el.matches('.pill')){if(el.tagName==='TD'&&KWT.test(el.textContent))wrapWords(el);return}const txt=el.textContent.trim();
+    const k=kwKey(txt);if(k){const [i,c]=KW[k];el.classList.add('k-'+c);el.insertAdjacentHTML('afterbegin',IC[i]);return}
+    const p=PARTS[txt.toLowerCase()]||(/^(span|td)$/i.test(el.tagName)?partsOf(txt):null);if(p&&txt.length<40){el.insertAdjacentHTML('afterbegin',bodyIcon(p));return}if(el.tagName==='TD'&&KWT.test(txt))wrapWords(el)});
+  document.querySelectorAll('.atk li:not([data-ic]),td.q:not([data-ic]),.foe [role=status]:not([data-ic]),.wq:not([data-ic])').forEach(el=>{el.dataset.ic=1;
+    if(el.matches('[role=status]')){const p=partsOf(el.textContent);if(p)el.insertAdjacentHTML('afterbegin',bodyIcon(p))}wrapWords(el)});
+  const t=$('#icontoggle'),lab=`Icons ${UI.icons?'on':'off'}`;if(t&&t.textContent!==lab){t.setAttribute('aria-pressed',UI.icons?'true':'false');t.innerHTML=IC.star+lab}
+}
+document.body.classList.toggle('icons',!!UI.icons);
+let decoQ=false;new MutationObserver(()=>{if(decoQ)return;decoQ=true;queueMicrotask(()=>{decoQ=false;decorate()})}).observe(document.body,{childList:true,subtree:true});
 
 // ---------- errata notes ----------
 const ERR={
@@ -1535,6 +1673,7 @@ document.addEventListener('click',e=>{
   if(t.id==='gcreate'){(async()=>{gmMsg='Creating…';gmPaint();try{const r=await rpc('create_campaign',{p_name:$('#gname').value});G={code:r.code,gm:r.gm_code,name:r.name,target:'local'};newCodes=r;saveG();gmMsg='';roster=[];loadRoster()}catch(e){gmMsg=e.message}gmPaint()})();return}
   if(t.id==='gopen'){(async()=>{const code=$('#gcode').value.trim().toUpperCase(),gm=$('#ggm').value.trim().toUpperCase();if(!/^GM-/.test(gm)){gmMsg=gm===code||!gm?'Opening a campaign needs the GM code too (it starts with GM-). If you’re a player, tap “Join as a player” instead.':'That isn’t a GM code — GM codes start with GM-. If you’re a player, tap “Join as a player” instead.';gmPaint();return}gmMsg='Checking…';gmPaint();try{const ok=await rpc('gm_check',{p_code:code,p_gm:gm});if(!ok){gmMsg='That player code and GM code don’t match a campaign.';gmPaint();return}const info=await rpc('campaign_info',{p_code:code});G={code,gm,name:(info&&info.name)||'Campaign',target:'local'};saveG();gmMsg='';loadRoster()}catch(e){gmMsg=e.message}gmPaint()})();return}
   if(t.id==='gasplayer'){st.mode=st.gmPrev==='play'?'play':'build';if(st.mode==='play')st.tab='sheet';else st.step=0;gmMsg='';all();const c=$('#campcard');if(c){if(c.tagName==='DETAILS')c.open=true;c.scrollIntoView({block:'center'});const i=$('#campcode');i&&i.focus()}return}
+  if(t.id==='icontoggle'){UI.icons=!UI.icons;saveUI();document.body.classList.toggle('icons',UI.icons);decorate();return}
   if(t.id==='gcodesok'){newCodes=null;gmPaint();return}
   if(t.id==='grefresh'){loadRoster();return}
   if(t.id==='gclose'){if(t.dataset.sure){G={};roster=null;saveG();gmPaint()}else{t.dataset.sure=1;t.textContent='Tap again (you’ll need the GM code to reopen)'}return}

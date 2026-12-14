@@ -55,6 +55,29 @@ test.describe('GM tools — roll tables', () => {
     expect(JSON.stringify(s)).toContain(m[1].replace(/ Ammo$/, '').replace(/ rounds?$/i, ''));
   });
 
+  test('rolled items show what they are, ready to read out to players', async ({ app, page }) => {
+    await app.open(gm({ gmTab: 'loot' }));
+    const pick = async (id, re) => {
+      await page.click(`[data-gopen="${id}"] summary`);
+      const rows = page.locator(`tr[data-gpick="${id}"]`);
+      const i = await rows.evaluateAll((r, src) => r.findIndex((x) => new RegExp(src).test(x.textContent)), re.source);
+      expect(i, `${re} in ${id}`).toBeGreaterThanOrEqual(0);
+      await rows.nth(i).click();
+      return page.locator(`#g-${id} .ginfo`).first();
+    };
+    let info = await pick('ranged', /10mm Pistol/);
+    await expect(info).toContainText('Weapon');
+    await expect(info).toContainText('4 CD Physical');
+    await expect(info).toContainText('Close Quarters, Reliable');
+    await expect(info).toContainText('10mm');
+    expect(await info.locator('[data-copy]').getAttribute('data-copy')).toMatch(/^10mm Pistol \(Weapon\)\. Skill: Small Guns\. Damage: 4 CD Physical/);
+    info = await pick('chem', /^\d+(–\d+)?Stimpak$/);
+    await expect(info).toContainText('+4 HP');
+    info = await pick('armor', /Heavy Raider Armor/);
+    await expect(info).toContainText('Chest Piece');
+    await expect(info).toContainText('Leg');
+  });
+
   test('errata icons expand an explanation', async ({ app, page }) => {
     await app.open(gm({ gmTab: 'enc' }));
     const icon = page.locator('[data-info]').first();
@@ -96,9 +119,15 @@ test.describe('GM tools — encounter tracker', () => {
     expect(cells.find((c) => c.startsWith('Other'))).toMatch(/crit 1$/);
     expect(cells.find((c) => c.startsWith('Body'))).not.toContain('crit');
     const raider = page.locator(`#f-${list.find((f) => f.name === 'Raider').id}`);
-    const sk = await raider.locator('.tn.sk').innerText();
-    for (const m of sk.matchAll(/(\d+) tag crit 1–(\d+)/g)) expect(m[2]).toBe(m[1]);
-    expect(sk).toMatch(/tag crit 1–\d/);
+    // tagged skills first, each with its crit range; the rest below, crit on a 1
+    const chips = await raider.locator('.skc').allInnerTexts();
+    expect(chips.map((c) => c.replace(/\s+/g, ' ').trim())).toEqual(['Melee Weapons 2crit 1–2', 'Small Guns 2crit 1–2'].map((c) => c.replace('2crit', '2 crit')));
+    await expect(raider.locator('.sko')).toContainText('Other skills (crit on a 1): Unarmed 2 · Medicine 1');
+    // attacks show the skill they use and its crit range
+    const atk = await raider.locator('.atk li').allInnerTexts();
+    expect(atk.find((a) => a.startsWith('Pipe Gun'))).toMatch(/Small Guns 2 · tag · crit 1–2/);
+    expect(atk.find((a) => a.startsWith('Unarmed Strike'))).toMatch(/Unarmed 2 · crit 1$/);
+    expect((await claw.locator('.atk li').allInnerTexts()).find((a) => a.startsWith('Claws'))).toMatch(/Melee 5 · tag · crit 1–5/);
   });
 
   test('damage subtracts DR, immunity is respected, enemies can be defeated', async ({ app, page }) => {
