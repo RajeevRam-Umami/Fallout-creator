@@ -281,4 +281,59 @@ test.describe('Campaign sync', () => {
     await expect(page.locator('#htitle')).toHaveText('Ace');
     expect((await app.state()).sync.code).toBe(G.code);
   });
+
+  test('GM changes the player code: players are signed out and rejoin as the same character', async ({
+    app,
+    page,
+    browser,
+    server,
+  }) => {
+    const gm = await gmPage(browser, server);
+    const G = await createCampaign(gm);
+    await join(app, page, G.code);
+    await expect(page.locator('#campcard')).toContainText('Synced at');
+    const id = [...server.db.characters.keys()][0];
+
+    await gm.page.click('#gchange summary');
+    await gm.page.fill('#gnewcode', 'vault-111');
+    await gm.page.click('#gchangego');
+    await expect(gm.page.locator('#gchangego')).toHaveText('Tap again: every player is signed out');
+    await gm.page.click('#gchangego');
+    await expect(gm.page.locator('#gmroom')).toContainText('The player code is now VAULT-111');
+    await expect(gm.page.locator('#gmroom .pill.gold').first()).toHaveText('VAULT-111');
+    expect((await gm.page.evaluate(() => JSON.parse(localStorage.getItem('fo2d20-gm-v1')))).code).toBe(
+      'VAULT-111',
+    );
+    await expect(gm.page.locator('.pcard', { hasText: 'Ace' })).toBeVisible(); // characters stay
+
+    // the player's next check finds the old code gone
+    await claim(page);
+    await expect(page.locator('#campkicked')).toContainText('Test Run');
+    expect((await app.state()).sync).toBeNull();
+
+    await page.fill('#campcode', G.code);
+    await page.click('#campjoin');
+    await expect(page.locator('#campcard')).toContainText('No campaign with that code');
+    await page.fill('#campcode', 'vault-111');
+    await page.click('#campjoin');
+    await expect(page.locator('#campcard')).toContainText('Synced at', { timeout: 8000 });
+    expect(server.db.characters.size).toBe(1);
+    expect((await app.state()).sync.id).toBe(id);
+    await page.click('[data-hp="-1"]');
+    await expect.poll(() => server.db.characters.get(id).data.hp, { timeout: 6000 }).toBe(10);
+    expect(gm.errors).toEqual([]);
+  });
+
+  test('GM code changes are validated', async ({ browser, server }) => {
+    const gm = await gmPage(browser, server);
+    await createCampaign(gm);
+    await gm.page.click('#gchange summary');
+    await gm.page.fill('#gnewcode', 'no');
+    await gm.page.click('#gchangego');
+    await gm.page.click('#gchangego');
+    await expect(gm.page.locator('#gmroom')).toContainText('Codes are 4–20 letters');
+    await gm.page.click('#gchangego');
+    await gm.page.click('#gchangego'); // blank: a random code
+    await expect(gm.page.locator('#gmroom')).toContainText(/The player code is now [A-Z2-9]{4}-[A-Z2-9]{4}/);
+  });
 });

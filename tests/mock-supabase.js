@@ -143,6 +143,29 @@ function createMockServer() {
       db.characters.delete(p_char);
       return true;
     },
+    gm_change_code({ p_code, p_gm, p_new }) {
+      const old = String(p_code).trim().toUpperCase();
+      if (!gmOk(old, p_gm)) fail('wrong GM code');
+      let code = String(p_new || '')
+        .trim()
+        .toUpperCase();
+      if (!code)
+        do code = rand(4) + '-' + rand(4);
+        while (db.campaigns.has(code));
+      else if (!/^[A-Z0-9][A-Z0-9-]{3,19}$/.test(code)) fail('Codes are 4–20 letters, numbers and dashes.');
+      else if (code === old) fail('That’s already the code. Pick a different one.');
+      else if (db.campaigns.has(code)) fail('That code is taken. Try another.');
+      const c = db.campaigns.get(old);
+      db.campaigns.delete(old);
+      db.campaigns.set(code, { ...c, code });
+      for (const ch of db.characters.values())
+        if (ch.campaign_code === old) {
+          ch.campaign_code = code;
+          ch.secret_hash = h(crypto.randomBytes(18).toString('hex'));
+          ch.device_hashes = [];
+        }
+      return { code };
+    },
   };
   return {
     db,

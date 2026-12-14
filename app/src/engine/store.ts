@@ -221,6 +221,8 @@ export interface Character {
   sync?: any;
   /** items and XP received from the GM */
   giftLog?: any[];
+  /** campaign this character was signed out of when the GM changed the code; joining again continues as it */
+  kickedFrom?: { id: string; name: string; code: string } | null;
 
   [key: string]: any;
 }

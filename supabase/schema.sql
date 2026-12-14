@@ -159,6 +159,28 @@ begin
   return true;
 end $$;
 
+-- GM changes the player code (or gets a random one). Every device's character secret is reset, so players are
+-- signed out and must join again with the new code; their characters stay in the campaign.
+alter table public.characters drop constraint if exists characters_campaign_code_fkey;
+alter table public.characters add constraint characters_campaign_code_fkey foreign key (campaign_code)
+  references public.campaigns(code) on update cascade on delete cascade;
+
+create or replace function public.gm_change_code(p_code text,p_gm text,p_new text) returns jsonb
+language plpgsql security definer set search_path='' as $$
+declare old text:=upper(trim(p_code)); c text:=upper(trim(coalesce(p_new,'')));
+begin
+  if not public.gm_check(old,p_gm) then raise exception 'wrong GM code'; end if;
+  if c='' then
+    loop c:=public._rand(4)||'-'||public._rand(4); exit when not exists(select 1 from public.campaigns where code=c); end loop;
+  elsif c !~ '^[A-Z0-9][A-Z0-9-]{3,19}$' then raise exception 'Codes are 4–20 letters, numbers and dashes.';
+  elsif c=old then raise exception 'That’s already the code. Pick a different one.';
+  elsif exists(select 1 from public.campaigns where code=c) then raise exception 'That code is taken. Try another.';
+  end if;
+  update public.campaigns set code=c where code=old;
+  update public.characters set secret_hash=public._h(encode(extensions.gen_random_bytes(18),'hex')), device_hashes='{}' where campaign_code=c;
+  return jsonb_build_object('code',c);
+end $$;
+
 revoke all on function public._h(text), public._rand(int), public._owns(uuid,text) from public, anon, authenticated;
-revoke all on function public.create_campaign(text), public.campaign_info(text), public.save_character(text,uuid,text,text,jsonb), public.leave_campaign(uuid,text), public.claim_gifts(uuid,text), public.gm_check(text,text), public.gm_roster(text,text), public.gm_send(text,text,uuid,jsonb,text), public.gm_remove(text,text,uuid), public.save_character_v2(text,uuid,text,text,jsonb,jsonb), public.campaign_characters(text), public.open_character(text,uuid) from public;
-grant execute on function public.create_campaign(text), public.campaign_info(text), public.save_character(text,uuid,text,text,jsonb), public.leave_campaign(uuid,text), public.claim_gifts(uuid,text), public.gm_check(text,text), public.gm_roster(text,text), public.gm_send(text,text,uuid,jsonb,text), public.gm_remove(text,text,uuid), public.save_character_v2(text,uuid,text,text,jsonb,jsonb), public.campaign_characters(text), public.open_character(text,uuid) to anon, authenticated;
+revoke all on function public.create_campaign(text), public.campaign_info(text), public.save_character(text,uuid,text,text,jsonb), public.leave_campaign(uuid,text), public.claim_gifts(uuid,text), public.gm_check(text,text), public.gm_roster(text,text), public.gm_send(text,text,uuid,jsonb,text), public.gm_remove(text,text,uuid), public.save_character_v2(text,uuid,text,text,jsonb,jsonb), public.campaign_characters(text), public.open_character(text,uuid), public.gm_change_code(text,text,text) from public;
+grant execute on function public.create_campaign(text), public.campaign_info(text), public.save_character(text,uuid,text,text,jsonb), public.leave_campaign(uuid,text), public.claim_gifts(uuid,text), public.gm_check(text,text), public.gm_roster(text,text), public.gm_send(text,text,uuid,jsonb,text), public.gm_remove(text,text,uuid), public.save_character_v2(text,uuid,text,text,jsonb,jsonb), public.campaign_characters(text), public.open_character(text,uuid), public.gm_change_code(text,text,text) to anon, authenticated;

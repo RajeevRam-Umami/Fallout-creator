@@ -136,11 +136,30 @@ export async function pushCharacter() {
     s.err = '';
     saveCharacterLocally();
   } catch (e) {
-    s.err = e.message;
-    saveCharacterLocally();
+    if (/unknown campaign|not your character/.test(e.message)) removedFromCampaign();
+    else {
+      s.err = e.message;
+      saveCharacterLocally();
+    }
   }
   syncInProgress = false;
   notify();
+}
+
+/**
+ * The GM changed the player code (or this device lost its access): stop syncing and remember which character
+ * this was, so joining again with the new code carries on with it instead of adding a copy.
+ */
+function removedFromCampaign() {
+  const s = character.sync;
+  if (!s) return;
+  character.kickedFrom = { id: s.id, name: s.name, code: s.code };
+  character.sync = null;
+  campaignInfo = null;
+  forgetCampaign(s.code);
+  campaignMessage = '';
+  saveCharacterLocally();
+  showToast('Signed out of ' + s.name + ': your GM changed the campaign code.');
 }
 /** collect items and XP the GM has sent and apply them */
 export async function pullGifts() {
@@ -201,12 +220,24 @@ export async function joinCampaign(code) {
       notify();
       return;
     }
-    character.sync = {
-      code: info.code,
-      name: info.name,
-      id: (character.sync && character.sync.id) || uuid(),
-      secret: (character.sync && character.sync.secret) || randomSecret(),
-    };
+    let id = (character.sync && character.sync.id) || uuid();
+    let secret = (character.sync && character.sync.secret) || randomSecret();
+    // rejoining after the GM changed the code: carry on as the same character rather than adding a copy
+    const previous = character.kickedFrom;
+    if (previous && !character.sync) {
+      const members: CampaignCharacter[] = await callServer('campaign_characters', { p_code: info.code });
+      if (members.some((m) => m.id === previous.id)) {
+        const opened = await callServer('open_character', { p_code: info.code, p_id: previous.id }).catch(
+          () => null,
+        );
+        if (opened) {
+          id = previous.id;
+          secret = opened.secret;
+        }
+      }
+    }
+    character.kickedFrom = null;
+    character.sync = { code: info.code, name: info.name, id, secret };
     campaignInfo = info;
     campaignMessage = '';
     rememberCampaign(info.code, info.name);
@@ -226,8 +257,13 @@ export async function joinCampaign(code) {
 export async function refreshCampaignInfo() {
   if (!character.sync) return;
   try {
-    campaignInfo = await callServer('campaign_info', { p_code: character.sync.code });
-  } catch (e) {}
+    const info = await callServer('campaign_info', { p_code: character.sync.code });
+    // no campaign with this code any more: the GM changed it
+    if (!info) return removedFromCampaign();
+    campaignInfo = info;
+  } catch (e) {
+    /* offline: keep what we had */
+  }
   notify();
 }
 /** leave the campaign and remove the character from it */
@@ -432,7 +468,10 @@ export const sendableItemGroups = (): [string, string[]][] => [
 export function startBackgroundSync() {
   const tick = () => {
     if (document.hidden) return;
-    if (character.sync) pullGifts();
+    if (character.sync) {
+      pullGifts();
+      refreshCampaignInfo();
+    }
     if (gmCampaign.code && character.mode === 'gm') loadRoster();
   };
   const iv = setInterval(tick, 20000);
@@ -507,6 +546,38 @@ export async function openGmCampaign(codeIn: string, gmIn: string) {
 }
 
 /** hide the 'save these codes' card */
+/**
+ * Give the campaign a new player code (typed by the GM, or random if left blank). Every player is signed out:
+ * they join again with the new code and carry on with their character. The GM code doesn't change.
+ */
+export async function changePlayerCode(requested: string) {
+  const wanted = String(requested || '')
+    .trim()
+    .toUpperCase();
+  if (wanted && !/^[A-Z0-9][A-Z0-9-]{3,19}$/.test(wanted)) {
+    gmMessage = 'Codes are 4–20 letters, numbers and dashes, e.g. FROS-7Q2K.';
+    notify();
+    return;
+  }
+  gmMessage = 'Changing the code…';
+  notify();
+  try {
+    const result = await callServer('gm_change_code', {
+      p_code: gmCampaign.code,
+      p_gm: gmCampaign.gm,
+      p_new: wanted || null,
+    });
+    gmCampaign = { ...gmCampaign, code: result.code };
+    saveGmCampaign();
+    gmMessage =
+      'The player code is now ' + result.code + '. Players have been signed out and need to join with it.';
+    loadRoster();
+  } catch (e) {
+    gmMessage = e.message;
+  }
+  notify();
+}
+
 export function dismissNewCampaignCodes() {
   newCampaignCodes = null;
   notify();

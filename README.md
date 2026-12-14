@@ -63,7 +63,7 @@ Commit the rebuilt `index.html` with your changes: that file is what the site se
 
 ## Campaign server
 
-`supabase/schema.sql` is the live database (Supabase project "fallout-campaigns"). The browser can only call its functions, never the tables. Players join with the player code; each device playing a character holds its own secret for it, and anyone with the player code can open a campaign character on another device (`open_character`), which issues that device a secret. GM codes stay on the GM's device. `tests/mock-supabase.js` mirrors the same rules for the tests; change both together.
+`supabase/schema.sql` is the live database (Supabase project "fallout-campaigns"). The browser can only call its functions, never the tables. Players join with the player code; each device playing a character holds its own secret for it, and anyone with the player code can open a campaign character on another device (`open_character`), which issues that device a secret. GM codes stay on the GM's device. The GM can change the player code (`gm_change_code`): every character's secrets are reset, so players are signed out until they join with the new code, which carries on as the same character. `tests/mock-supabase.js` mirrors the same rules for the tests; change both together.
 
 ## Tests
 
@@ -86,7 +86,7 @@ They also run on GitHub for every push (Actions → Tests).
 | `tests/level.spec.js` | XP, level-up steps, skipping, back/cancel/undo, rank cap |
 | `tests/save-pdf.spec.js` | Save code, save file, old-save migration, the fillable PDF (fields are read back and checked) |
 | `tests/gm.spec.js` | Every roll table, picking rows, giving results, errata notes, the encounter tracker (DR, immunity, location, loot, XP) |
-| `tests/sync.spec.js` | Campaign codes, roster, sending items/caps/XP, loot targeting, wrong codes, character secrets, leaving/removing, picking up a character on another device |
+| `tests/sync.spec.js` | Campaign codes, roster, sending items/caps/XP, loot targeting, wrong codes, character secrets, leaving/removing, picking up a character on another device, the GM changing the player code |
 | `tests/features.spec.js` | Dice roller (tests, crits, complications, re-rolls, combat dice, AP), injuries and conditions, body types, AP pools, needs, stash, favourites, power armour |
 | `tests/smoke.spec.js` | Every screen on phone and desktop with no JavaScript errors |
 

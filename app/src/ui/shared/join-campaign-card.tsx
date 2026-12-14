@@ -116,7 +116,7 @@ export function JoinCampaignCard({ compact }: { compact?: boolean }) {
   const [code, setCode] = useState('');
   const [listedCode, setListedCode] = useState('');
   const [switchOpen, setSwitchOpen] = useState(false);
-  const [open, setOpen] = useState(!!campaignMessage || knownCampaigns.length > 0);
+  const [open, setOpen] = useState(!!campaignMessage || knownCampaigns.length > 0 || !!character.kickedFrom);
   const ref = useRef<HTMLInputElement>(null);
   useEffect(() => {
     if (uiRequest.open === 'join') {
@@ -133,8 +133,15 @@ export function JoinCampaignCard({ compact }: { compact?: boolean }) {
   const s = character.sync;
   if (!s) {
     const typedCode = code.trim().toUpperCase();
+    const kicked = character.kickedFrom;
     const form = (
       <>
+        {kicked && (
+          <p className="note" id="campkicked">
+            Your GM changed the code for <b>{kicked.name}</b>, so you’ve been signed out. Ask them for the new
+            code and join again below: you’ll carry on as {character.name || 'this character'}.
+          </p>
+        )}
         <KnownCampaigns />
         <div className="addfoe">
           <input

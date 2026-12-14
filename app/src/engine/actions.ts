@@ -7,6 +7,7 @@ import { NEEDS } from '../data/survival';
 import { apparelInventory, equipApparel, setApparelMessage, wornApparel } from './apparel';
 import {
   callServer,
+  changePlayerCode,
   closeGmCampaign,
   createGmCampaign,
   dismissNewCampaignCodes,
@@ -1011,6 +1012,9 @@ export const actions = {
     setGmMessage('');
     commitChange();
     requestUi({ open: 'join', focus: 'campcode' });
+  },
+  changePlayerCode(newCode: string) {
+    changePlayerCode(newCode);
   },
   dismissNewCodes() {
     dismissNewCampaignCodes();

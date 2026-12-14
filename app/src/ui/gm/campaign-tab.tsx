@@ -214,6 +214,45 @@ function PlayerCard({ player }: { player: any }) {
 }
 
 /** GM: the Campaign tab */
+/** GM: replace the player code. Everyone is signed out and joins again with the new code. */
+function ChangePlayerCode() {
+  const [newCode, setNewCode] = useState('');
+  return (
+    <details id="gchange" style={{ marginTop: 10 }}>
+      <summary className="tn" style={{ cursor: 'pointer' }}>
+        Change the player code
+      </summary>
+      <p className="tn">
+        Use this if the code got out, or to remove everyone’s access. All players are signed out straight away
+        and need the new code to join again; their characters and items stay in the campaign. Your GM code
+        doesn’t change.
+      </p>
+      <div className="addfoe">
+        <input
+          type="text"
+          id="gnewcode"
+          placeholder="New code, or leave blank for a random one"
+          aria-label="New player code"
+          autoCapitalize="characters"
+          style={{ textTransform: 'uppercase', flex: '1 1 220px' }}
+          maxLength={20}
+          value={newCode}
+          onChange={(e) => setNewCode(e.target.value)}
+        />
+        <ConfirmButton
+          id="gchangego"
+          label="Change code"
+          confirm="Tap again: every player is signed out"
+          onConfirm={() => {
+            actions.changePlayerCode(newCode);
+            setNewCode('');
+          }}
+        />
+      </div>
+    </details>
+  );
+}
+
 export function CampaignTab() {
   const [name, setName] = useState(''),
     [code, setCode] = useState(''),
@@ -343,6 +382,7 @@ export function CampaignTab() {
             onConfirm={actions.closeCampaign}
           />
         </div>
+        <ChangePlayerCode />
       </div>
       <div className="glist">
         {(roster || []).length ? (
