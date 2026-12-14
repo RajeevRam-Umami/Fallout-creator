@@ -51,8 +51,13 @@ test('icons toggle: on by default, off restores the plain look, and it is rememb
   expect(await visibleIcons()).toBeGreaterThan(10);
   // body-part figure on the DR table, with the right part lit
   await expect(page.locator('td', { hasText: /^Left arm$/ }).locator('svg.body rect.on')).toHaveCount(1);
+  // with icons on, labels show their short form (the full word stays in the page text)
+  const seen = () => page.evaluate(() => [...document.querySelectorAll('th')].filter((t) => t.offsetParent).map((t) => { const lf = t.querySelector('.lf'); const after = lf && getComputedStyle(lf, '::after').content; return after && after !== 'none' ? after.replace(/"/g, '') : t.innerText.trim(); }));
+  expect(await seen()).toEqual(expect.arrayContaining(['Phys', 'Enrg', 'Rad']));
+  expect(await app.stat('Initiative')).toBe('12');
   await page.click('#icontoggle');
   await expect(page.locator('#icontoggle')).toHaveText('Icons off');
+  expect(await seen()).toEqual(expect.arrayContaining(['Physical', 'Energy', 'Radiation']));
   await expect(body).not.toHaveClass(/icons/);
   expect(await visibleIcons()).toBe(0);
   await page.reload();
