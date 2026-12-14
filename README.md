@@ -26,6 +26,7 @@ They also run on GitHub for every push (Actions → Tests).
 | `tests/save-pdf.spec.js` | Save code, save file, old-save migration, the fillable PDF (fields are read back and checked) |
 | `tests/gm.spec.js` | Every roll table, picking rows, giving results, errata notes, the encounter tracker (DR, immunity, location, loot, XP) |
 | `tests/sync.spec.js` | Campaign codes, roster, sending items/caps/XP, loot targeting, wrong codes, character secrets, leaving/removing |
+| `tests/features.spec.js` | Dice roller (tests, crits, complications, re-rolls, combat dice, AP), injuries and conditions, body types, AP pools, needs, stash, favourites, power armour |
 | `tests/smoke.spec.js` | Every screen on phone and desktop with no JavaScript errors |
 
 Notes:
@@ -33,3 +34,7 @@ Notes:
 - Dice are seeded, so rolls repeat run to run.
 - Campaign sync is tested against an in-memory copy of the server (`tests/mock-supabase.js`), never the live database. `supabase/schema.sql` is the real server's schema; if you change one, change the other.
 - `tests/helpers.js` has `vaultDweller()`, a ready-made level 1 character to start tests from.
+
+## Credits
+
+Icons from [game-icons.net](https://game-icons.net) by Lorc, Delapouite, sbed and Carl Olsen, licensed [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Fallout is © Bethesda; the 2d20 rules are © Modiphius. This is an unofficial fan tool.

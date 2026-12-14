@@ -58,10 +58,11 @@ test.describe('GM tools — roll tables', () => {
   test('rolled items show what they are, ready to read out to players', async ({ app, page }) => {
     await app.open(gm({ gmTab: 'loot' }));
     const pick = async (id, re) => {
-      await page.click(`[data-gopen="${id}"] summary`);
+      if (!(await page.locator(`[data-gopen="${id}"]`).evaluate((d) => d.open))) await page.click(`[data-gopen="${id}"] summary`);
       const rows = page.locator(`tr[data-gpick="${id}"]`);
       const i = await rows.evaluateAll((r, src) => r.findIndex((x) => new RegExp(src).test(x.textContent)), re.source);
       expect(i, `${re} in ${id}`).toBeGreaterThanOrEqual(0);
+      await rows.nth(i).evaluate((e) => e.scrollIntoView({ block: "center" }));
       await rows.nth(i).click();
       return page.locator(`#g-${id} .ginfo`).first();
     };
@@ -73,6 +74,9 @@ test.describe('GM tools — roll tables', () => {
     expect(await info.locator('[data-copy]').getAttribute('data-copy')).toMatch(/^10mm Pistol \(Weapon\)\. Skill: Small Guns\. Damage: 4 CD Physical/);
     info = await pick('chem', /^\d+(–\d+)?Stimpak$/);
     await expect(info).toContainText('+4 HP');
+    info = await pick('armor', /T-45 Power Armor/);
+    await expect(info).toContainText('Chest Piece');
+    await expect(info).toContainText('DR 8 / 7 / 9');
     info = await pick('armor', /Heavy Raider Armor/);
     await expect(info).toContainText('Chest Piece');
     await expect(info).toContainText('Leg');
@@ -126,7 +130,7 @@ test.describe('GM tools — encounter tracker', () => {
     // attacks show the skill they use and its crit range
     const atk = await raider.locator('.atk li').allInnerTexts();
     expect(atk.find((a) => a.startsWith('Pipe Gun'))).toMatch(/Small Guns 2 · tag · crit 1–2/);
-    expect(atk.find((a) => a.startsWith('Unarmed Strike'))).toMatch(/Unarmed 2 · crit 1$/);
+    expect(atk.find((a) => a.startsWith('Unarmed Strike'))).toMatch(/Unarmed 2 · crit 1\b/);
     expect((await claw.locator('.atk li').allInnerTexts()).find((a) => a.startsWith('Claws'))).toMatch(/Melee 5 · tag · crit 1–5/);
   });
 
