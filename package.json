@@ -3,12 +3,26 @@
   "private": true,
   "description": "Fallout 2d20 character creator, play sheet and GM tools",
   "scripts": {
+    "dev": "vite app",
+    "build": "tsc -p app && vite build app",
+    "typecheck": "tsc -p app",
     "test": "playwright test",
     "test:headed": "playwright test --headed",
-    "test:report": "playwright show-report"
+    "test:report": "playwright show-report",
+    "pretest": "npm run build"
   },
   "devDependencies": {
     "@playwright/test": "1.49.1",
-    "pdf-lib": "1.17.1"
+    "@types/react": "^18.3.32",
+    "@types/react-dom": "^18.3.7",
+    "@vitejs/plugin-react": "^4.7.0",
+    "pdf-lib": "1.17.1",
+    "typescript": "^5.9.3",
+    "vite": "^5.4.21",
+    "vite-plugin-singlefile": "^2.3.4"
+  },
+  "dependencies": {
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
   }
 }

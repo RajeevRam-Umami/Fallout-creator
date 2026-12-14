@@ -14,6 +14,8 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npm test
+      - name: Committed index.html matches the source
+        run: git diff --exit-code -- index.html || (echo 'index.html is out of date: run npm run build and commit it' && exit 1)
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

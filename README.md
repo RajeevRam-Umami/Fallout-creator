@@ -4,6 +4,31 @@ Live: https://rajeevram-umami.github.io/Fallout-creator/
 
 One self-contained page (`index.html`): build a character, play it (weapons, ammo, armour, inventory, level up), print an editable PDF, and run games with the GM tools (roll tables, encounter tracker, campaign sync).
 
+## How it's built
+
+React 18 + TypeScript, bundled by Vite into a single `index.html` (scripts and styles inlined), so GitHub Pages serves it as-is and the file still works when sent to someone.
+
+```
+app/
+  index.html            page shell (fonts, meta, #root)
+  vite.config.ts        single-file build, output to ../index.html
+  src/main.tsx          entry
+  src/styles.css        all styles
+  src/data/             enemies, game-icons artwork, errata notes
+  src/engine/core.ts    rules, character state, saving, PDF, campaign sync, dice; `act` holds every action the UI can take
+  src/ui/               React components (shell, build steps, weapons, armour, status, inventory, level up, sheet, GM tables, encounter, campaign, dice roller)
+```
+
+The engine keeps one mutable character (`st`) and notifies React after each action; components read it through `useEngine()` and change it only through `act`. Saves keep the same format as before, so old save codes and files still load.
+
+```bash
+npm install
+npm run dev        # live-reloading dev server
+npm run build      # type-check, then write index.html
+```
+
+Commit the rebuilt `index.html` with your changes: that file is what the site serves. TypeScript runs in strict mode, with null checks and implicit `any` relaxed for the rules engine, which came from the earlier plain-JavaScript version.
+
 ## Tests
 
 Automated browser tests cover every feature, so a big change can be checked in one command.
@@ -11,7 +36,7 @@ Automated browser tests cover every feature, so a big change can be checked in o
 ```bash
 npm install
 npx playwright install chromium   # first time only
-npm test                          # run everything
+npm test                          # build, then run everything
 npm run test:report               # open the last HTML report
 npx playwright test level         # run one file
 ```
