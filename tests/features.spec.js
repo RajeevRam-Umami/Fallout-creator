@@ -120,6 +120,21 @@ test.describe('Injuries, conditions and Action Points', () => {
     expect(await page.locator(`#f-${dog} .bodymap .gil`).evaluateAll((b) => b.map((x) => x.dataset.l))).toEqual(['L', 'R', 'L', 'R']);
   });
 
+  test('per-location DR incl. poison where the book varies it (mirelurk face); flat poison in the header', async ({ app, page }) => {
+    await app.open(gm());
+    for (const n of ['Mirelurk', 'Brotherhood Scribe']) { await page.selectOption('#fsel', n); await page.click('#fadd'); }
+    const list = await foes(page);
+    const id = (n) => list.find((f) => f.name === n).id;
+    const tile = (n, k) => page.locator(`#f-${id(n)} [data-floc="${k}"] .ldr`);
+    await expect(tile('Mirelurk', 'head')).toHaveText('Physical 1 Energy 2 Radiation Imm Poison 2');
+    await expect(tile('Mirelurk', 'torso')).toHaveText('Physical 4 Energy 2 Radiation Imm Poison 4');
+    await expect(page.locator(`#f-${id('Mirelurk')} .pdr`)).toHaveCount(0);
+    // Scribe: armour covers arms, legs and torso, not the head; poison 0 everywhere
+    await expect(tile('Brotherhood Scribe', 'head')).toHaveText('Physical 0 Energy 0 Radiation 0');
+    await expect(tile('Brotherhood Scribe', 'torso')).toHaveText('Physical 1 Energy 2 Radiation 2');
+    await expect(page.locator(`#f-${id('Brotherhood Scribe')} .pdr`)).toHaveText('Poison DR 0');
+  });
+
   test('enemy conditions toggle and explain themselves', async ({ app, page }) => {
     await app.open(gm());
     await page.selectOption('#fsel', 'Raider');
@@ -144,6 +159,12 @@ test.describe('Injuries, conditions and Action Points', () => {
   test('player Status tab: body DR, injuries and conditions', async ({ app, page }) => {
     await app.open(vaultDweller({ tab: 'status' }));
     await expect(page.locator('.bodymap .loct')).toHaveCount(6);
+    // icons on: tiles show only the icon; icons off: the name shows
+    await expect(page.locator('[data-pinj="larm"] .ln')).not.toBeInViewport();
+    await page.click('#icontoggle');
+    await expect(page.locator('[data-pinj="larm"] .ln')).toHaveText(/Left arm/);
+    await expect(page.locator('[data-pinj="larm"] .lfull')).toBeVisible();
+    await page.click('#icontoggle');
     await expect(page.locator('[data-pinj="torso"] .ldr')).toHaveText('Physical 2 Energy 1 Radiation 2');
     await page.click('[data-pinj="lleg"]');
     await expect(page.locator('.injl')).toContainText('Left leg: Falls prone');
