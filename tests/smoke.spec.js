@@ -28,3 +28,16 @@ test('works with no network for the PDF library (shows a message, no crash)', as
   await page.click('#pdf');
   await expect(page.locator('#status')).not.toBeEmpty({ timeout: 15000 });
 });
+
+test('desktop uses the full screen width (wide GM combat view)', async ({ app, page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'desktop only');
+  await page.setViewportSize({ width: 1600, height: 900 });
+  await app.open(vaultDweller({ mode: 'gm', gmPrev: 'play', gmTab: 'combat' }));
+  await page.selectOption('#fsel', 'Raider');
+  await page.fill('#fcount', '4');
+  await page.click('#fadd');
+  const w = await page.locator('#enc').evaluate((e) => e.getBoundingClientRect().width);
+  expect(w).toBeGreaterThan(1450);
+  const tops = await page.locator('.foe').evaluateAll((c) => c.map((x) => Math.round(x.getBoundingClientRect().top)));
+  expect(new Set(tops).size).toBe(1); // four enemies side by side
+});

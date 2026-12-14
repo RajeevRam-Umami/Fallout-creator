@@ -18,6 +18,10 @@ button{cursor:pointer}
 :focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 [hidden]{display:none!important}
 .wrap{max-width:1100px;margin:0 auto;padding:0 16px}
+/* desktop: use the whole screen (the GM combat view especially) */
+@media(min-width:1000px){.wrap{max-width:none;padding:0 32px}.lede{max-width:90ch}
+  .glist.foes{grid-template-columns:repeat(auto-fill,minmax(330px,1fr))}
+  #enc .addfoe{max-width:760px}}
 button,.btn,.tagbtn{transition:transform .08s,filter .08s,box-shadow .08s}
 button:active:not(:disabled){transform:scale(.95);filter:brightness(.88)}
 .btn{box-shadow:0 4px 0 rgba(0,0,0,.28);margin-bottom:4px}
@@ -876,7 +880,7 @@ function encRoom(){
     ${e.loot?loot:`<p class="tn">${esc(f.inv||'Nothing listed.')}</p>`}</div>
     </div>`};
   return `<div class="card" id="enc" style="margin-bottom:14px"><h3>Encounter</h3>
-  <p class="tn">Add enemies from the core bestiary, then track their HP. Cards are in initiative order. Damage you enter has the enemy’s damage resistance taken off automatically; pick the hit location when it differs by body part (roll it with the hit location table below). When an enemy is defeated, roll its loot and hand items straight to ${esc(st.name||'the active character')}.</p>
+  <p class="tn">Add enemies from the core bestiary, then track their HP. Cards are in initiative order. Press Hit and the hit location is rolled for you (or choose “Aimed” for a called shot); the enemy’s damage resistance for that location comes off automatically. When an enemy is defeated, roll its loot and hand items straight to ${esc(st.name||'the active character')}.</p>
   <div class="addfoe"><select id="fsel" aria-label="Enemy">${opts}</select><input type="number" id="fcount" min="1" max="12" value="1" aria-label="How many" style="width:70px"><button class="btn gold" id="fadd">Add</button></div>
   <details style="margin-top:6px"><summary class="tn" style="cursor:pointer">Add a custom enemy</summary>
   <div class="row2" style="margin-top:8px"><input type="text" id="cf_n" placeholder="Name"><div style="display:flex;gap:6px"><input type="number" id="cf_hp" min="1" placeholder="HP" aria-label="HP"><input type="number" id="cf_i" min="0" placeholder="Init" aria-label="Initiative"><input type="number" id="cf_d" min="0" placeholder="Def" aria-label="Defense"></div></div>
