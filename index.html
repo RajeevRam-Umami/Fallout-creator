@@ -82,7 +82,11 @@ body.icons .gi.ic.loc.big,body.icons .foe [role=status]>.gi.loc{width:2.2em;heig
 .loct.last{box-shadow:0 0 0 2px var(--gold)}.loct.inj{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 14%,var(--bg))}.loct.inj .gi.ic{color:var(--bad)}
 .injm{display:flex;align-items:center;gap:3px;font-size:11.5px;font-weight:700;color:var(--bad)}.injm .gi{width:1.2em;height:1.2em}
 body.icons .lfull{display:none}body:not(.icons) .lshort{display:none}
-.injl{font-size:13.5px;margin:4px 0}.fbody{margin:8px 0;padding-top:6px;border-top:1px dashed var(--line)}
+.injl{font-size:13.5px;margin:4px 0}
+.ldr{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;font-size:13px;font-weight:700;color:var(--ink)}.drv{display:inline-flex;align-items:center;gap:2px;white-space:nowrap}
+.dri{width:1.05em;height:1.05em;fill:currentColor;flex:none;color:color-mix(in srgb,var(--k) 80%,var(--ink))}
+.k-physical{--k:#475569}.k-energy{--k:#0e7490}.k-radiation{--k:#4d7c0f}.k-poison{--k:#7e22ce}
+.pdr{margin-left:auto;font-weight:700}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}.fbody{margin:8px 0;padding-top:6px;border-top:1px dashed var(--line)}
 .conds{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.cond{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:4px 10px;font:inherit;font-size:13.5px;cursor:pointer;min-height:36px}
 .cond.on{background:color-mix(in srgb,var(--bad) 18%,var(--bg));border-color:var(--bad);font-weight:700}.cond .gi.ic{width:1.3em;height:1.3em;margin:0}
 .atk li .aroll{margin-left:auto}.aroll .gi,.wact .gi,#rroll .gi,[data-openroll] .gi{width:1.2em;height:1.2em;margin-right:3px}
@@ -972,7 +976,7 @@ function encRoom(){
       <span class="dmgrow"><input type="number" min="0" inputmode="numeric" id="fd-${e.id}" placeholder="Dmg" aria-label="Damage rolled"><select id="ft-${e.id}" aria-label="Damage type">${DRT.map((t,i)=>`<option value="${i}" ${(+st.encT||0)===i?'selected':''}>${t}</option>`).join('')}</select><select id="fl-${e.id}" aria-label="Hit location"><option value="">Roll location</option>${locTable(f).map((l,i)=>`<option value="${i}">Aimed: ${l[1]}</option>`).join('')}</select><button class="btn" data-fhit="${e.id}">Hit</button></span></div>
     ${e.log?`<p class="tn" role="status">${esc(e.log)}</p>`:''}
     ${foeStats(f)}
-    <div class="fstats"><div><span class="tn">Initiative</span><b>${f.i}</b></div><div><span class="tn">Defense</span><b>${esc(String(f.df))}</b></div>${dr}</div>
+    <div class="fstats"><div><span class="tn">Initiative</span><b>${f.i}</b></div><div><span class="tn">Defense</span><b>${esc(String(f.df))}</b></div></div>
     ${f.hpn?`<p class="tn">HP note: ${esc(f.hpn)}</p>`:''}
     ${foeBody(f,e)}
     <ul class="items atk">${(f.a||[]).map((a,ai)=>atkLi(f,a,e,ai)).join('')}</ul>
@@ -1244,13 +1248,16 @@ const CONDS=[['prone','Prone','prone','Knocked down. Standing up takes a minor a
 const critThr=f=>/Critical Hit if an attack inflicts 7\+/i.test((f.s||'')+(f.x||''))?7:5;
 function bodyMap(kind,names,dr,inj,last,attr){
   return `<div class="bodymap" data-kind="${kind}">${LOCSET[kind].map((l,i)=>{const key=l[0],on=(inj||[]).includes(key),D=dr&&dr[i];
-    return `<button class="loct${on?' inj':''}${last===key?' last':''}" ${attr}="${esc(key)}" aria-pressed="${on}" title="${on?'Injured: tap once treated':'Tap to mark an injury'}">${locIco(kind,key)}<span class="ln"><span class="lfull">${esc(names?names[i]:l[1])}</span><span class="lshort">${esc(l[2])}</span></span>${D?`<span class="ldr">${D.map(v=>esc(String(v))).join(' / ')}</span>`:''}${on?`<span class="injm">${gi('injury',{cls:'gi'})}Injured</span>`:''}</button>`}).join('')}</div>`}
+    return `<button class="loct${on?' inj':''}${last===key?' last':''}" ${attr}="${esc(key)}" aria-pressed="${on}" title="${on?'Injured: tap once treated':'Tap to mark an injury'}">${locIco(kind,key)}<span class="ln"><span class="lfull">${esc(names?names[i]:l[1])}</span><span class="lshort">${esc(l[2])}</span></span>${D?drIcons(D):''}${on?`<span class="injm">${gi('injury',{cls:'gi'})}Injured</span>`:''}</button>`}).join('')}</div>`}
+const DRK=[['physical','Physical'],['energy','Energy'],['radiation','Radiation']];
+function drIcons(D){return `<span class="ldr">${D.map((v,i)=>`<span class="drv k-${DRK[i][0]}" title="${DRK[i][1]} DR ${esc(String(v))}">${IC[DRK[i][0]].replace('class="ic"','class="dri"')}<span class="sr">${DRK[i][1]} </span>${esc(String(v))}</span>`).join(' ')}</span>`}
 function injList(kind,inj){if(!inj||!inj.length)return'';return `<ul class="items injl">${inj.map(key=>{const i=LOCSET[kind].findIndex(l=>l[0]===key);if(i<0)return'';return `<li><b>${esc(LOCSET[kind][i][1])}</b>: ${esc(INJ[LOCDR[i]])}</li>`}).join('')}</ul>`}
 function condChips(list,attr){return `<div class="conds">${CONDS.map(([k,n,ic,tip])=>`<button class="cond${(list||[]).includes(k)?' on':''}" ${attr}="${k}" aria-pressed="${(list||[]).includes(k)}" title="${esc(tip)}">${gi(ic,{cls:'ic'})}${n}</button>`).join('')}</div>${(list||[]).length?`<ul class="items injl">${CONDS.filter(c=>list.includes(c[0])).map(c=>`<li><b>${c[1]}</b>: ${esc(c[3])}</li>`).join('')}</ul>`:''}`}
 // enemy card: body map with per-location DR, injuries, conditions
-function foeBody(f,e){const kind=foeKind(f),T=locTable(f),vary=drVaries(f);
-  const dr=vary?T.map(l=>[0,1,2].map(ti=>{const v=drVal(f,ti,l[2]);return v.imm?'Imm':v.n})):null;
-  return `<div class="fbody"><div class="ghead"><b>Body</b><span class="tn">${vary?'DR phys / energy / rad by location. ':''}Tap a part to mark an injury. A hit doing ${critThr(f)}+ damage injures it automatically.</span></div>
+function foeBody(f,e){const kind=foeKind(f),T=locTable(f);
+  const dr=T.map(l=>[0,1,2].map(ti=>{const v=drVal(f,ti,l[2]);return v.imm?'Imm':v.n}));
+  return `<div class="fbody"><div class="ghead"><b>Body</b><span class="drv k-poison pdr" title="Poison DR ${esc(String(f.dr[3]))}">${IC.poison.replace('class="ic"','class="dri"')}<span class="sr">Poison DR </span>${esc(String(f.dr[3]))}</span></div>
+  <p class="tn">Damage resistance at each location: ${DRK.map(([k,n])=>`<span class="drv k-${k}">${IC[k].replace('class="ic"','class="dri"')}${n.toLowerCase()}</span>`).join(' ')}; <span class="drv k-poison">${IC.poison.replace('class="ic"','class="dri"')}poison</span> covers the whole body. Tap a part to mark an injury; a hit doing ${critThr(f)}+ damage injures it automatically.</p>
   ${bodyMap(kind,null,dr,e.inj,e.last,`data-finj="${e.id}" data-floc`)}${injList(kind,e.inj)}
   <details ${(e.cond||[]).length?'open':''}><summary class="tn">Conditions${(e.cond||[]).length?' ('+e.cond.length+')':''}</summary>${condChips(e.cond,`data-fcond="${e.id}" data-c`)}</details></div>`}
 // ---------- dice roller ----------

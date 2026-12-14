@@ -144,7 +144,7 @@ test.describe('Injuries, conditions and Action Points', () => {
   test('player Status tab: body DR, injuries and conditions', async ({ app, page }) => {
     await app.open(vaultDweller({ tab: 'status' }));
     await expect(page.locator('.bodymap .loct')).toHaveCount(6);
-    await expect(page.locator('[data-pinj="torso"] .ldr')).toHaveText('2 / 1 / 2');
+    await expect(page.locator('[data-pinj="torso"] .ldr')).toHaveText('Physical 2 Energy 1 Radiation 2');
     await page.click('[data-pinj="lleg"]');
     await expect(page.locator('.injl')).toContainText('Left leg: Falls prone');
     await page.click('[data-pcond="prone"]');
