@@ -422,6 +422,8 @@ export async function loadRoster() {
 /** the roster character loot goes to, if it isn't this device's character */
 export function remoteLootTarget() {
   if (!gmCampaign.code || !gmCampaign.target || gmCampaign.target === 'local' || !roster) return null;
+  // the character on this device: give to it directly
+  if (character.sync && gmCampaign.target === character.sync.id) return null;
   return roster.find((c) => c.id === gmCampaign.target) || null;
 }
 /** name of whoever loot goes to */

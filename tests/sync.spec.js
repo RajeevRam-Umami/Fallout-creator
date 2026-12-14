@@ -336,4 +336,23 @@ test.describe('Campaign sync', () => {
     await gm.page.click('#gchangego'); // blank: a random code
     await expect(gm.page.locator('#gmroom')).toContainText(/The player code is now [A-Z2-9]{4}-[A-Z2-9]{4}/);
   });
+
+  test('a GM who also plays on the same device sees their character once in the loot list', async ({
+    app,
+    page,
+    browser,
+    server,
+  }) => {
+    const gm = await gmPage(browser, server);
+    const G = await createCampaign(gm);
+    await join(app, page, G.code);
+    await page.click('#gmopen');
+    await page.click('[data-gtab="camp"]');
+    await page.fill('#gcode', G.code);
+    await page.fill('#ggm', G.gm);
+    await page.click('#gopen');
+    await expect(page.locator('.pcard', { hasText: 'Ace' })).toBeVisible();
+    await page.click('[data-gtab="loot"]');
+    await expect(page.locator('#gtarget option')).toHaveText(['Ace (this device)']);
+  });
 });

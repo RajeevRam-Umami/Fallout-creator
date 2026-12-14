@@ -31,13 +31,18 @@ export function LootTargetBar() {
         onChange={(e) => actions.setLootTarget(e.target.value, false)}
       >
         <option value="local">
-          {(character.name || 'This device’s character') + (currentOrigin() ? '' : ' (none)')}
+          {character.name
+            ? character.name + ' (this device)'
+            : 'This device’s character' + (currentOrigin() ? '' : ' (none)')}
         </option>
-        {(roster || []).map((c) => (
-          <option key={c.id} value={c.id}>
-            {(c.name || 'Unnamed') + ' · L' + String((c.data || {}).level || 1)}
-          </option>
-        ))}
+        {/* the character on this device is already the first option; don't list it twice */}
+        {(roster || [])
+          .filter((c) => !character.sync || c.id !== character.sync.id)
+          .map((c) => (
+            <option key={c.id} value={c.id}>
+              {(c.name || 'Unnamed') + ' · L' + String((c.data || {}).level || 1)}
+            </option>
+          ))}
       </select>
     </div>
   );
