@@ -47,7 +47,7 @@ function gameIconSvg(k, o) {
 /** a hit location from its name, for a body type */
 export function findLocationByName(label, bodyType) {
   const t = String(label).trim().toLowerCase();
-  for (const k of [bodyType, 'human', 'quad', 'handy'].filter(Boolean)) {
+  for (const k of [bodyType, 'human', 'quad', 'fly', 'handy'].filter(Boolean)) {
     const x = BODY_LOCATIONS[k].find((l) => l[1].toLowerCase() === t);
     if (x) return { kind: k === bodyType ? k : bodyType || k, key: x[0], short: x[2] };
   }

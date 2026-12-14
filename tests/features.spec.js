@@ -110,6 +110,29 @@ test.describe('Injuries, conditions and Action Points', () => {
     await expect(page.locator(`#f-${id} .loct.inj`)).toHaveCount(0);
   });
 
+  test('flying insects use the wings-and-legs hit table', async ({ app, page }) => {
+    await app.open(gm());
+    await page.selectOption('#fsel', 'Bloatfly');
+    await page.click('#fadd');
+    const fly = (await foes(page))[0].id;
+    await expect(page.locator(`#f-${fly} .bodymap`)).toHaveAttribute('data-kind', 'fly');
+    await expect(page.locator(`#fl-${fly} option`)).toHaveText([
+      'Roll location',
+      'Aimed: Head',
+      'Aimed: Torso',
+      'Aimed: Left wing',
+      'Aimed: Right wing',
+      'Aimed: Legs',
+    ]);
+    await expect(page.locator(`#f-${fly} .bodymap .loct`)).toHaveCount(5);
+    // a big aimed hit on a wing injures it like a leg
+    await page.selectOption(`#fl-${fly}`, { label: 'Aimed: Left wing' });
+    await page.fill(`#fd-${fly}`, '9');
+    await page.click(`[data-fhit="${fly}"]`);
+    await expect(page.locator(`#f-${fly} .loct.inj`)).toHaveCount(1);
+    await expect(page.locator(`#f-${fly} .injl`)).toContainText('Left wing');
+  });
+
   test('small hits do not injure; body types get their own locations', async ({ app, page }) => {
     await app.open(gm());
     for (const n of ['Dog', 'Protectron', 'Mister Handy']) {

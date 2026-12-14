@@ -1,7 +1,19 @@
 // Hit locations and body types, injuries and conditions (core rulebook p.34; quadruped and insect tables from the April 2022 errata).
 /** highest d20 for each of the six locations, and which DR applies there */
-export const HIT_LOCATION_ROLLS: number[] = [2, 8, 11, 14, 17, 20],
-  HIT_LOCATION_DR_KEYS = ['head', 'torso', 'arm', 'arm', 'leg', 'leg'];
+/** highest d20 for each location, and which DR (and injury) applies there, by body type */
+export const HIT_LOCATION_ROLLS: Record<string, number[]> = {
+  standard: [2, 8, 11, 14, 17, 20],
+  // flying insects (errata p.28): wings 9–14, legs 15–20
+  fly: [2, 8, 11, 14, 20],
+};
+export const HIT_LOCATION_DR_KEYS: Record<string, string[]> = {
+  standard: ['head', 'torso', 'arm', 'arm', 'leg', 'leg'],
+  // wings count as legs
+  fly: ['head', 'torso', 'leg', 'leg', 'leg'],
+};
+export const hitRollsFor = (bodyType: string) => HIT_LOCATION_ROLLS[bodyType] || HIT_LOCATION_ROLLS.standard;
+export const drKeysFor = (bodyType: string) =>
+  HIT_LOCATION_DR_KEYS[bodyType] || HIT_LOCATION_DR_KEYS.standard;
 /** body type → six locations as [key, name, short name] in hit-table order */
 export const BODY_LOCATIONS: Record<string, string[][]> = {
   human: [
@@ -19,6 +31,13 @@ export const BODY_LOCATIONS: Record<string, string[][]> = {
     ['rarm', 'Right front leg', 'R front'],
     ['lleg', 'Left hind leg', 'L hind'],
     ['rleg', 'Right hind leg', 'R hind'],
+  ],
+  fly: [
+    ['head', 'Head', 'Head'],
+    ['torso', 'Torso', 'Torso'],
+    ['lwing', 'Left wing', 'L wing'],
+    ['rwing', 'Right wing', 'R wing'],
+    ['legs', 'Legs', 'Legs'],
   ],
   handy: [
     ['head', 'Optics', 'Optics'],
@@ -47,6 +66,13 @@ export const LOCATION_ICONS: Record<string, Record<string, any[]>> = {
     rarm: ['qfront', { letter: 'R' }],
     lleg: ['qhind', { letter: 'L' }],
     rleg: ['qhind', { letter: 'R' }],
+  },
+  fly: {
+    head: ['fhead'],
+    torso: ['fbody'],
+    lwing: ['fwing', { letter: 'L', mirror: 1 }],
+    rwing: ['fwing', { letter: 'R' }],
+    legs: ['flegs'],
   },
   robot: {
     head: ['rhead'],

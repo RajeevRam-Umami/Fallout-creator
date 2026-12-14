@@ -1,6 +1,6 @@
 import { Fragment } from 'react';
 // Shared body map, injuries and condition chips (player Status tab and enemy cards).
-import { BODY_LOCATIONS, CONDITIONS, DR_KINDS, HIT_LOCATION_DR_KEYS, INJURY_EFFECTS } from '../../data/body';
+import { BODY_LOCATIONS, CONDITIONS, DR_KINDS, drKeysFor, INJURY_EFFECTS } from '../../data/body';
 import { GameIcon, IndicatorIcon, LocationIcon } from './icons';
 
 function DrValues({ D }: { D: any[] }) {
@@ -90,7 +90,7 @@ export function InjuryList({ kind, inj }: { kind: string; inj?: string[] }) {
         if (i < 0) return null;
         return (
           <li key={key}>
-            <b>{BODY_LOCATIONS[kind][i][1]}</b>: {INJURY_EFFECTS[HIT_LOCATION_DR_KEYS[i]]}
+            <b>{BODY_LOCATIONS[kind][i][1]}</b>: {INJURY_EFFECTS[drKeysFor(kind)[i]]}
           </li>
         );
       })}

@@ -1927,3 +1927,8 @@ th {
   cursor: pointer;
   font-weight: 600;
 }
+
+/* flying insects have five locations: let Legs fill the second row */
+.bodymap[data-kind='fly'] .loct:last-child {
+  grid-column: span 2;
+}

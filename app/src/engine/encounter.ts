@@ -1,7 +1,7 @@
 // GM combat encounter: enemies, their stats and DR by location, hits, and loot.
 import { findApparel } from '../data/apparel';
 import { BESTIARY } from '../data/bestiary';
-import { BODY_LOCATIONS, HIT_LOCATION_DR_KEYS, HIT_LOCATION_ROLLS } from '../data/body';
+import { BODY_LOCATIONS, drKeysFor, hitRollsFor } from '../data/body';
 import { DAMAGE_TYPES, DR_LOCATIONS } from '../data/enemies';
 import { findItem } from '../data/items';
 import { LOOT_WEAPONS, STANDARD_AMMO } from '../data/roll-tables';
@@ -308,16 +308,18 @@ export function enemyBodyType(enemy) {
   if (/^Mister (Handy|Gutsy)/.test(enemy.n || '')) return 'handy';
   const t = enemy.t || '';
   if (/\bRobot\b/.test(t) && !/Synth/.test(t)) return 'robot';
+  if (/Insect/.test(t) && /\bFlying\b/.test(enemy.s || '')) return 'fly';
   if (/Mammal|Insect|Crustacean|Arachnid/.test(t)) return 'quad';
   return 'human';
 }
 // [highest d20, name, DR location, key, short name]
 /** the enemy's hit-location table: [highest d20, name, DR location, key, short name] */
 export function hitLocationTable(enemy) {
-  return BODY_LOCATIONS[enemyBodyType(enemy)].map((x, i) => [
-    HIT_LOCATION_ROLLS[i],
+  const bodyType = enemyBodyType(enemy);
+  return BODY_LOCATIONS[bodyType].map((x, i) => [
+    hitRollsFor(bodyType)[i],
     x[1],
-    HIT_LOCATION_DR_KEYS[i],
+    drKeysFor(bodyType)[i],
     x[0],
     x[2],
   ]);
