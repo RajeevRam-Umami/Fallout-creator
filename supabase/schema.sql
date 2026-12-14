@@ -20,6 +20,9 @@ create table if not exists public.characters(
   updated_at timestamptz not null default now()
 );
 create index if not exists characters_campaign_idx on public.characters(campaign_code);
+-- full character save (so a player can open it on another device) and extra per-device secrets
+alter table public.characters add column if not exists save jsonb;
+alter table public.characters add column if not exists device_hashes text[] not null default '{}';
 create table if not exists public.gifts(
   id bigint generated always as identity primary key,
   character_id uuid not null references public.characters(id) on delete cascade,
@@ -40,6 +43,10 @@ $$ select encode(extensions.digest(coalesce(t,''),'sha256'),'hex') $$;
 create or replace function public._rand(n int) returns text language plpgsql set search_path='' as $$
 declare a text:='ABCDEFGHJKMNPQRSTUVWXYZ23456789'; r text:=''; i int;
 begin for i in 1..n loop r:=r||substr(a,1+floor(random()*length(a))::int,1); end loop; return r; end $$;
+
+-- a secret proves a device may update a character: the one it joined with, or one issued by open_character
+create or replace function public._owns(p_id uuid,p_secret text) returns boolean language sql stable set search_path='' as
+$$ select exists(select 1 from public.characters where id=p_id and (secret_hash=public._h(p_secret) or public._h(p_secret)=any(device_hashes))) $$;
 
 create or replace function public.create_campaign(p_name text) returns jsonb
 language plpgsql security definer set search_path='' as $$
@@ -66,7 +73,7 @@ begin
   if not exists(select 1 from public.campaigns where code=upper(trim(p_code))) then raise exception 'unknown campaign'; end if;
   select * into ex from public.characters where id=p_id;
   if found then
-    if ex.secret_hash<>public._h(p_secret) then raise exception 'not your character'; end if;
+    if not public._owns(p_id,p_secret) then raise exception 'not your character'; end if;
     update public.characters set name=left(coalesce(p_name,''),60),data=p_data,campaign_code=upper(trim(p_code)),updated_at=now() where id=p_id;
   else
     insert into public.characters(id,campaign_code,secret_hash,name,data) values(p_id,upper(trim(p_code)),public._h(p_secret),left(coalesce(p_name,''),60),p_data);
@@ -74,15 +81,47 @@ begin
   return jsonb_build_object('ok',true);
 end $$;
 
+-- save_character plus the full character save, so it can be opened on another device
+create or replace function public.save_character_v2(p_code text,p_id uuid,p_secret text,p_name text,p_data jsonb,p_save jsonb) returns jsonb
+language plpgsql security definer set search_path='' as $$
+begin
+  if pg_column_size(p_save)>500000 then raise exception 'character too large'; end if;
+  perform public.save_character(p_code,p_id,p_secret,p_name,p_data);
+  update public.characters set save=p_save where id=p_id;
+  return jsonb_build_object('ok',true);
+end $$;
+
+-- characters in a campaign, for players who have the player code
+create or replace function public.campaign_characters(p_code text) returns jsonb
+language sql security definer set search_path='' as $$
+  select coalesce(jsonb_agg(jsonb_build_object('id',ch.id,'name',ch.name,'level',ch.data->>'level','origin',ch.data->>'origin',
+    'updated_at',ch.updated_at,'can_open',ch.save is not null) order by ch.name),'[]'::jsonb)
+  from public.characters ch where ch.campaign_code=upper(trim(p_code)) $$;
+
+-- open a campaign character on this device: returns its save and a new secret for this device
+create or replace function public.open_character(p_code text,p_id uuid) returns jsonb
+language plpgsql security definer set search_path='' as $$
+declare ex public.characters; s text:=encode(extensions.gen_random_bytes(18),'hex');
+begin
+  select * into ex from public.characters where id=p_id and campaign_code=upper(trim(p_code));
+  if not found then raise exception 'That character isn’t in this campaign any more.'; end if;
+  if ex.save is null then raise exception 'This character hasn’t been saved with the newer version yet. Open it once on its own device first.'; end if;
+  update public.characters set device_hashes=(array_append(device_hashes[greatest(1,cardinality(device_hashes)-8):],public._h(s))) where id=p_id;
+  return jsonb_build_object('save',ex.save,'secret',s);
+end $$;
+
 create or replace function public.leave_campaign(p_id uuid,p_secret text) returns boolean
 language plpgsql security definer set search_path='' as $$
-begin delete from public.characters where id=p_id and secret_hash=public._h(p_secret); return found; end $$;
+begin
+  if not public._owns(p_id,p_secret) then return false; end if;
+  delete from public.characters where id=p_id; return true;
+end $$;
 
 create or replace function public.claim_gifts(p_id uuid,p_secret text) returns jsonb
 language plpgsql security definer set search_path='' as $$
 declare r jsonb;
 begin
-  if not exists(select 1 from public.characters where id=p_id and secret_hash=public._h(p_secret)) then return '[]'::jsonb; end if;
+  if not public._owns(p_id,p_secret) then return '[]'::jsonb; end if;
   with g as (update public.gifts set claimed_at=now() where character_id=p_id and claimed_at is null returning id,payload,label)
   select coalesce(jsonb_agg(jsonb_build_object('id',id,'payload',payload,'label',label) order by id),'[]'::jsonb) into r from g;
   return r;
@@ -120,6 +159,6 @@ begin
   return true;
 end $$;
 
-revoke all on function public._h(text), public._rand(int) from public, anon, authenticated;
-revoke all on function public.create_campaign(text), public.campaign_info(text), public.save_character(text,uuid,text,text,jsonb), public.leave_campaign(uuid,text), public.claim_gifts(uuid,text), public.gm_check(text,text), public.gm_roster(text,text), public.gm_send(text,text,uuid,jsonb,text), public.gm_remove(text,text,uuid) from public;
-grant execute on function public.create_campaign(text), public.campaign_info(text), public.save_character(text,uuid,text,text,jsonb), public.leave_campaign(uuid,text), public.claim_gifts(uuid,text), public.gm_check(text,text), public.gm_roster(text,text), public.gm_send(text,text,uuid,jsonb,text), public.gm_remove(text,text,uuid) to anon, authenticated;
+revoke all on function public._h(text), public._rand(int), public._owns(uuid,text) from public, anon, authenticated;
+revoke all on function public.create_campaign(text), public.campaign_info(text), public.save_character(text,uuid,text,text,jsonb), public.leave_campaign(uuid,text), public.claim_gifts(uuid,text), public.gm_check(text,text), public.gm_roster(text,text), public.gm_send(text,text,uuid,jsonb,text), public.gm_remove(text,text,uuid), public.save_character_v2(text,uuid,text,text,jsonb,jsonb), public.campaign_characters(text), public.open_character(text,uuid) from public;
+grant execute on function public.create_campaign(text), public.campaign_info(text), public.save_character(text,uuid,text,text,jsonb), public.leave_campaign(uuid,text), public.claim_gifts(uuid,text), public.gm_check(text,text), public.gm_roster(text,text), public.gm_send(text,text,uuid,jsonb,text), public.gm_remove(text,text,uuid), public.save_character_v2(text,uuid,text,text,jsonb,jsonb), public.campaign_characters(text), public.open_character(text,uuid) to anon, authenticated;

@@ -38,11 +38,16 @@ test('desktop uses the full screen width (wide GM combat view)', async ({ app, p
   await page.click('#fadd');
   const w = await page.locator('#enc').evaluate((e) => e.getBoundingClientRect().width);
   expect(w).toBeGreaterThan(1450);
-  const tops = await page.locator('.foe').evaluateAll((c) => c.map((x) => Math.round(x.getBoundingClientRect().top)));
+  const tops = await page
+    .locator('.foe')
+    .evaluateAll((c) => c.map((x) => Math.round(x.getBoundingClientRect().top)));
   expect(new Set(tops).size).toBe(1); // four enemies side by side
 });
 
-test('icons toggle: on by default, off restores the plain look, and it is remembered', async ({ app, page }) => {
+test('icons toggle: on by default, off restores the plain look, and it is remembered', async ({
+  app,
+  page,
+}) => {
   await app.open(vaultDweller({ tab: 'armour' }));
   const body = page.locator('body');
   await expect(body).toHaveClass(/icons/);
@@ -51,9 +56,20 @@ test('icons toggle: on by default, off restores the plain look, and it is rememb
   expect(await visibleIcons()).toBeGreaterThan(10);
   // body-part figure on the DR table, with the right part lit
   // location icon (left hand with an L badge) on the DR table
-  await expect(page.locator('td', { hasText: /^Left arm$/ }).locator('.giw.loc .gil[data-l="L"]')).toHaveCount(1);
+  await expect(
+    page.locator('td', { hasText: /^Left arm$/ }).locator('.giw.loc .gil[data-l="L"]'),
+  ).toHaveCount(1);
   // with icons on, labels show their short form (the full word stays in the page text)
-  const seen = () => page.evaluate(() => [...document.querySelectorAll('th')].filter((t) => t.offsetParent).map((t) => { const lf = t.querySelector('.lf'); const after = lf && getComputedStyle(lf, '::after').content; return after && after !== 'none' ? after.replace(/"/g, '') : t.innerText.trim(); }));
+  const seen = () =>
+    page.evaluate(() =>
+      [...document.querySelectorAll('th')]
+        .filter((t) => t.offsetParent)
+        .map((t) => {
+          const lf = t.querySelector('.lf');
+          const after = lf && getComputedStyle(lf, '::after').content;
+          return after && after !== 'none' ? after.replace(/"/g, '') : t.innerText.trim();
+        }),
+    );
   expect(await seen()).toEqual(expect.arrayContaining(['Phys', 'Enrg', 'Rad']));
   expect(await app.stat('Initiative')).toBe('12');
   await page.click('#icontoggle');

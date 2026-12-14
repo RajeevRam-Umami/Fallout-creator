@@ -138,10 +138,23 @@ test.describe('Campaign sync', () => {
     const G = await createCampaign(gm);
     await join(app, page, G.code);
     const id = [...server.db.characters.keys()][0];
-    const res = await page.evaluate(async ([code, id]) => {
-      const r = await fetch('https://hwwmftxnpawtkbuxaetf.supabase.co/rest/v1/rpc/save_character', { method: 'POST', headers: { apikey: 'x', 'content-type': 'application/json' }, body: JSON.stringify({ p_code: code, p_id: id, p_secret: 'someone-else-secret-123', p_name: 'Hijack', p_data: {} }) });
-      return r.status;
-    }, [G.code, id]);
+    const res = await page.evaluate(
+      async ([code, id]) => {
+        const r = await fetch('https://hwwmftxnpawtkbuxaetf.supabase.co/rest/v1/rpc/save_character', {
+          method: 'POST',
+          headers: { apikey: 'x', 'content-type': 'application/json' },
+          body: JSON.stringify({
+            p_code: code,
+            p_id: id,
+            p_secret: 'someone-else-secret-123',
+            p_name: 'Hijack',
+            p_data: {},
+          }),
+        });
+        return r.status;
+      },
+      [G.code, id],
+    );
     expect(res).toBe(400);
     expect(server.db.characters.get(id).name).toBe('Ace');
   });
@@ -165,7 +178,12 @@ test.describe('Campaign sync', () => {
     await expect(gm.page.locator('.pcard')).toHaveCount(0);
   });
 
-  test('fresh browser (e.g. incognito): a new player can join from Build step 1', async ({ app, page, browser, server }) => {
+  test('fresh browser (e.g. incognito): a new player can join from Build step 1', async ({
+    app,
+    page,
+    browser,
+    server,
+  }) => {
     const gm = await gmPage(browser, server);
     const G = await createCampaign(gm);
     await app.open(); // no character yet
@@ -182,7 +200,11 @@ test.describe('Campaign sync', () => {
     await expect(page.locator('#campcard')).toHaveCount(0); // only shown on step 1 and the Play sheet
   });
 
-  test('typing a player code into the GM form explains what to do, and Join as a player gets there', async ({ app, page, server }) => {
+  test('typing a player code into the GM form explains what to do, and Join as a player gets there', async ({
+    app,
+    page,
+    server,
+  }) => {
     await app.open();
     await page.click('#gmopen');
     await page.click('[data-gtab="camp"]');
@@ -196,5 +218,67 @@ test.describe('Campaign sync', () => {
     await page.click('#gasplayer');
     await expect(page.locator('#campcode')).toBeVisible();
     await expect(page.locator('#campcode')).toBeFocused();
+  });
+
+  test('another device picks up a campaign character with just the player code', async ({
+    app,
+    page,
+    browser,
+    server,
+  }) => {
+    const gm = await gmPage(browser, server);
+    const G = await createCampaign(gm);
+    await join(app, page, G.code);
+    await page.click('[data-hp="-1"]');
+    await expect.poll(() => [...server.db.characters.values()][0].save?.hpCur, { timeout: 6000 }).toBe(10);
+    const id = [...server.db.characters.keys()][0];
+    // the full save goes to the server, but never this device's secret
+    expect([...server.db.characters.values()][0].save.sync).toBeUndefined();
+
+    const ctx = await browser.newContext();
+    const other = await ctx.newPage();
+    const errors = await wire(other, server);
+    await other.goto(APP_URL);
+    await other.click('#campcard summary');
+    await other.fill('#campcode', G.code);
+    await other.click('#campshow');
+    await expect(other.locator('.camplist')).toContainText('Ace');
+    await other.click(`[data-playas="${id}"]`);
+    await expect(other.locator('#htitle')).toHaveText('Ace');
+    await expect(other.locator('#bar')).toContainText('10');
+    await other.click('[data-tab="sheet"]');
+    await expect(other.locator('#campcard h3')).toHaveText('Test Run');
+    // both devices can keep saving the same character
+    await other.click('[data-hp="-1"]');
+    await expect.poll(() => [...server.db.characters.values()][0].data.hp, { timeout: 6000 }).toBe(9);
+    await page.fill('#notes', 'From the first device');
+    await expect
+      .poll(() => [...server.db.characters.values()][0].save.notes, { timeout: 6000 })
+      .toBe('From the first device');
+    expect(server.db.characters.size).toBe(1);
+    expect(errors).toEqual([]);
+    await ctx.close();
+  });
+
+  test('the device remembers its campaigns: a new character can switch back to the old one', async ({
+    app,
+    page,
+    browser,
+    server,
+  }) => {
+    const gm = await gmPage(browser, server);
+    const G = await createCampaign(gm);
+    await join(app, page, G.code);
+    await expect.poll(() => [...server.db.characters.values()][0]?.save?.name, { timeout: 6000 }).toBe('Ace');
+    const id = [...server.db.characters.keys()][0];
+    await page.click('#wipe');
+    await page.click('#wipe');
+    await expect(page.locator('#htitle')).toHaveText('Build your wasteland survivor');
+    const known = page.locator(`[data-known="${G.code}"]`);
+    await expect(known).toContainText('Test Run');
+    await known.locator('summary').click();
+    await page.click(`[data-playas="${id}"]`);
+    await expect(page.locator('#htitle')).toHaveText('Ace');
+    expect((await app.state()).sync.code).toBe(G.code);
   });
 });

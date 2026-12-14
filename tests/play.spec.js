@@ -57,7 +57,9 @@ test.describe('Play mode — weapons', () => {
     await page.uncheck('[data-weq="kit:Baton#1"]');
     expect((await app.state()).weq['kit:Baton#1']).toBe(false);
     await app.tab('sheet');
-    const table = page.locator('[data-p="sheet"] h3', { hasText: /^Weapons$/ }).locator('xpath=following::table[1]');
+    const table = page
+      .locator('[data-p="sheet"] h3', { hasText: /^Weapons$/ })
+      .locator('xpath=following::table[1]');
     await expect(table).toContainText('10mm Pistol');
     await expect(table).not.toContainText('Baton');
   });
@@ -88,7 +90,9 @@ test.describe('Play mode — weapons', () => {
 
   test('ammo reset restores the starting count with an animated button, no dialog', async ({ app, page }) => {
     await app.open(vaultDweller());
-    page.on('dialog', () => { throw new Error('reset must not open a dialog'); });
+    page.on('dialog', () => {
+      throw new Error('reset must not open a dialog');
+    });
     await page.click('[data-fire="kit:10mm Pistol#1"]');
     await page.click('#amreset');
     await expect(page.locator('[data-amset="10mm"]')).toHaveValue('14');
@@ -103,7 +107,9 @@ test.describe('Play mode — weapons', () => {
     await rec.selectOption('Hardened', { force: true });
     await expect(app.weapon('10mm Pistol')).toContainText('5 CD');
     expect((await app.state()).wmods['kit:10mm Pistol#1']).toMatchObject({ Receiver: 'Hardened' });
-    await page.locator('select[data-wmod="kit:10mm Pistol#1"][data-slot="Receiver"]').selectOption('', { force: true });
+    await page
+      .locator('select[data-wmod="kit:10mm Pistol#1"][data-slot="Receiver"]')
+      .selectOption('', { force: true });
     await expect(app.weapon('10mm Pistol')).toContainText('4 CD');
   });
 
@@ -123,7 +129,6 @@ test.describe('Play mode — weapons', () => {
 });
 
 test.describe('Play mode — armour', () => {
-
   test('worn kit sets DR by location (highest piece counts)', async ({ app, page }) => {
     await app.open(vaultDweller({ tab: 'armour' }));
     await expect.poll(async () => (await app.dr())['Head']).toEqual(['2', '0', '0']);
@@ -141,7 +146,12 @@ test.describe('Play mode — armour', () => {
     }
     await expect.poll(async () => (await app.dr())['Torso']).toEqual(['2', '2', '2']);
     // a leg piece covers one leg only
-    await expect.poll(async () => { const d = await app.dr(); return [d['Left leg'].join('/'), d['Right leg'].join('/')].sort(); }).toEqual(['0/1/2', '3/3/2']);
+    await expect
+      .poll(async () => {
+        const d = await app.dr();
+        return [d['Left leg'].join('/'), d['Right leg'].join('/')].sort();
+      })
+      .toEqual(['0/1/2', '3/3/2']);
     await expect.poll(async () => (await app.dr())['Left arm']).toEqual(['0', '1', '2']);
   });
 
@@ -164,7 +174,9 @@ test.describe('Play mode — inventory', () => {
     for (let i = 0; i < 6; i++) await page.click('[data-hp="-1"]');
     await page.click('[data-use="kit:Stimpak"]');
     await expect(page.locator('#bar .status > div').nth(0).locator('output')).toHaveText('9');
-    await expect(page.locator('[data-iq="kit:Stimpak"][data-v="-1"]').locator('xpath=following-sibling::*[1]')).toHaveText('1');
+    await expect(
+      page.locator('[data-iq="kit:Stimpak"][data-v="-1"]').locator('xpath=following-sibling::*[1]'),
+    ).toHaveText('1');
   });
 
   test('lasting chems show as active effects and End scene clears scene effects', async ({ app, page }) => {
@@ -174,7 +186,9 @@ test.describe('Play mode — inventory', () => {
     await expect(page.locator('[data-endfx]').first()).toBeVisible();
     await page.click('[data-use="kit:Purified Water"]');
     await page.click('#endscene');
-    expect((await app.state()).fx.some((f) => /Purified Water/.test(f.n || f.name || JSON.stringify(f)))).toBe(false);
+    expect(
+      (await app.state()).fx.some((f) => /Purified Water/.test(f.n || f.name || JSON.stringify(f))),
+    ).toBe(false);
   });
 
   test('caps: spend, gain and set', async ({ app, page }) => {
@@ -198,7 +212,8 @@ test.describe('Play mode — inventory', () => {
     await page.fill('#cn_w', '150');
     await page.click('#cgo');
     await expect(page.locator('#invroom')).toContainText('171 / 210 lb');
-    if (!(await page.locator('#cn_n').isVisible())) await page.click('summary:has-text("Add something not on the list")');
+    if (!(await page.locator('#cn_n').isVisible()))
+      await page.click('summary:has-text("Add something not on the list")');
     await page.fill('#cn_n', 'Second anvil');
     await page.fill('#cn_w', '150');
     await page.click('#cgo');

@@ -2,14 +2,21 @@
 const { test, expect, vaultDweller } = require('./helpers');
 
 const gm = (extra = {}) => vaultDweller({ mode: 'gm', gmPrev: 'play', ...extra });
-const foes = (page) => page.evaluate(() => [...document.querySelectorAll('.foe')].map((c) => ({ id: c.id.slice(2), name: c.querySelector('h3').innerText.trim() })));
+const foes = (page) =>
+  page.evaluate(() =>
+    [...document.querySelectorAll('.foe')].map((c) => ({
+      id: c.id.slice(2),
+      name: c.querySelector('h3').innerText.trim(),
+    })),
+  );
 
 test.describe('GM tools — roll tables', () => {
   test('GM tools open from Play and Build, and go back', async ({ app, page }) => {
     await app.open(vaultDweller());
     await page.click('#gmopen');
     await expect(page.locator('#htitle')).toHaveText('GM tools');
-    for (const t of ['camp', 'loot', 'enc', 'combat', 'surv', 'chars']) await expect(page.locator(`[data-gtab="${t}"]`)).toBeVisible();
+    for (const t of ['camp', 'loot', 'enc', 'combat', 'surv', 'chars'])
+      await expect(page.locator(`[data-gtab="${t}"]`)).toBeVisible();
     await page.click('#gmback');
     await expect(page.locator('[data-tab="weapons"]')).toBeVisible();
     await app.open();
@@ -28,7 +35,9 @@ test.describe('GM tools — roll tables', () => {
         const b = buttons.nth(i);
         const id = await b.getAttribute('data-groll');
         await b.click();
-        const card = page.locator(`[data-groll="${id}"]`).locator('xpath=ancestor::*[contains(@class,"card")][1]');
+        const card = page
+          .locator(`[data-groll="${id}"]`)
+          .locator('xpath=ancestor::*[contains(@class,"card")][1]');
         await expect(card, `table ${id}`).toContainText('Rolled');
       }
     }
@@ -58,11 +67,15 @@ test.describe('GM tools — roll tables', () => {
   test('rolled items show what they are, ready to read out to players', async ({ app, page }) => {
     await app.open(gm({ gmTab: 'loot' }));
     const pick = async (id, re) => {
-      if (!(await page.locator(`[data-gopen="${id}"]`).evaluate((d) => d.open))) await page.click(`[data-gopen="${id}"] summary`);
+      if (!(await page.locator(`[data-gopen="${id}"]`).evaluate((d) => d.open)))
+        await page.click(`[data-gopen="${id}"] summary`);
       const rows = page.locator(`tr[data-gpick="${id}"]`);
-      const i = await rows.evaluateAll((r, src) => r.findIndex((x) => new RegExp(src).test(x.textContent)), re.source);
+      const i = await rows.evaluateAll(
+        (r, src) => r.findIndex((x) => new RegExp(src).test(x.textContent)),
+        re.source,
+      );
       expect(i, `${re} in ${id}`).toBeGreaterThanOrEqual(0);
-      await rows.nth(i).evaluate((e) => e.scrollIntoView({ block: "center" }));
+      await rows.nth(i).evaluate((e) => e.scrollIntoView({ block: 'center' }));
       await rows.nth(i).click();
       return page.locator(`#g-${id} .ginfo`).first();
     };
@@ -71,7 +84,9 @@ test.describe('GM tools — roll tables', () => {
     await expect(info).toContainText('4 CD Physical');
     await expect(info).toContainText('Close Quarters, Reliable');
     await expect(info).toContainText('10mm');
-    expect(await info.locator('[data-copy]').getAttribute('data-copy')).toMatch(/^10mm Pistol \(Weapon\)\. Skill: Small Guns\. Damage: 4 CD Physical/);
+    expect(await info.locator('[data-copy]').getAttribute('data-copy')).toMatch(
+      /^10mm Pistol \(Weapon\)\. Skill: Small Guns\. Damage: 4 CD Physical/,
+    );
     info = await pick('chem', /^\d+(–\d+)?Stimpak$/);
     await expect(info).toContainText('+4 HP');
     info = await pick('armor', /T-45 Power Armor/);
@@ -94,7 +109,10 @@ test.describe('GM tools — roll tables', () => {
 });
 
 test.describe('GM tools — encounter tracker', () => {
-  test('adds numbered enemies in initiative order with Body/Mind stats, no pre-computed TN', async ({ app, page }) => {
+  test('adds numbered enemies in initiative order with Body/Mind stats, no pre-computed TN', async ({
+    app,
+    page,
+  }) => {
     await app.open(gm({ gmTab: 'combat' }));
     await page.selectOption('#fsel', 'Radroach');
     await page.fill('#fcount', '2');
@@ -108,7 +126,10 @@ test.describe('GM tools — encounter tracker', () => {
     await expect(card.locator('.atk')).not.toContainText(/\bTN \d/);
   });
 
-  test('crit ranges: creatures crit at or under Melee/Guns, Other on a 1; characters on tagged skills', async ({ app, page }) => {
+  test('crit ranges: creatures crit at or under Melee/Guns, Other on a 1; characters on tagged skills', async ({
+    app,
+    page,
+  }) => {
     await app.open(gm({ gmTab: 'combat' }));
     await page.selectOption('#fsel', 'Deathclaw');
     await page.click('#fadd');
@@ -116,7 +137,9 @@ test.describe('GM tools — encounter tracker', () => {
     await page.click('#fadd');
     const list = await foes(page);
     const claw = page.locator(`#f-${list.find((f) => f.name === 'Deathclaw').id}`);
-    const cells = await claw.locator('.bmrow > div').evaluateAll((d) => d.map((x) => x.innerText.replace(/\s+/g, ' ').trim()));
+    const cells = await claw
+      .locator('.bmrow > div')
+      .evaluateAll((d) => d.map((x) => x.innerText.replace(/\s+/g, ' ').trim()));
     const melee = cells.find((c) => c.startsWith('Melee'));
     const n = +melee.split(' ')[1];
     expect(melee).toBe(`Melee ${n} crit 1–${n}`);
@@ -125,13 +148,17 @@ test.describe('GM tools — encounter tracker', () => {
     const raider = page.locator(`#f-${list.find((f) => f.name === 'Raider').id}`);
     // tagged skills first, each with its crit range; the rest below, crit on a 1
     const chips = await raider.locator('.skc').allInnerTexts();
-    expect(chips.map((c) => c.replace(/\s+/g, ' ').trim())).toEqual(['Melee Weapons 2crit 1–2', 'Small Guns 2crit 1–2'].map((c) => c.replace('2crit', '2 crit')));
+    expect(chips.map((c) => c.replace(/\s+/g, ' ').trim())).toEqual(
+      ['Melee Weapons 2crit 1–2', 'Small Guns 2crit 1–2'].map((c) => c.replace('2crit', '2 crit')),
+    );
     await expect(raider.locator('.sko')).toContainText('Other skills (crit on a 1): Unarmed 2 · Medicine 1');
     // attacks show the skill they use and its crit range
     const atk = await raider.locator('.atk li').allInnerTexts();
     expect(atk.find((a) => a.startsWith('Pipe Gun'))).toMatch(/Small Guns 2 · tag · crit 1–2/);
     expect(atk.find((a) => a.startsWith('Unarmed Strike'))).toMatch(/Unarmed 2 · crit 1\b/);
-    expect((await claw.locator('.atk li').allInnerTexts()).find((a) => a.startsWith('Claws'))).toMatch(/Melee 5 · tag · crit 1–5/);
+    expect((await claw.locator('.atk li').allInnerTexts()).find((a) => a.startsWith('Claws'))).toMatch(
+      /Melee 5 · tag · crit 1–5/,
+    );
   });
 
   test('damage subtracts DR, immunity is respected, enemies can be defeated', async ({ app, page }) => {
@@ -163,7 +190,9 @@ test.describe('GM tools — encounter tracker', () => {
     await page.selectOption(`#fl-${id}`, { label: 'Aimed: Head' });
     await page.fill(`#fd-${id}`, '3');
     await page.click(`[data-fhit="${id}"]`);
-    await expect(page.locator(`#f-${id} [role=status]`)).toContainText('Aimed at Head. 3 Physical − 0 DR (head) = 3 damage.');
+    await expect(page.locator(`#f-${id} [role=status]`)).toContainText(
+      'Aimed at Head. 3 Physical − 0 DR (head) = 3 damage.',
+    );
     await expect(page.locator(`#fl-${id}`)).toHaveValue(''); // aiming is per attack: back to rolling
   });
 
@@ -172,7 +201,14 @@ test.describe('GM tools — encounter tracker', () => {
     await page.selectOption('#fsel', 'Raider');
     await page.click('#fadd');
     const [{ id }] = await foes(page);
-    const table = [[2, 'Head'], [8, 'Torso'], [11, 'Left arm'], [14, 'Right arm'], [17, 'Left leg'], [20, 'Right leg']];
+    const table = [
+      [2, 'Head'],
+      [8, 'Torso'],
+      [11, 'Left arm'],
+      [14, 'Right arm'],
+      [17, 'Left leg'],
+      [20, 'Right leg'],
+    ];
     const seen = new Set();
     for (let i = 0; i < 12; i++) {
       await page.fill(`#fd-${id}`, '0');
@@ -197,10 +233,20 @@ test.describe('GM tools — encounter tracker', () => {
     await page.click('#fadd');
     const [{ id }] = await foes(page);
     const opts = await page.locator(`#fl-${id} option`).allInnerTexts();
-    expect(opts).toEqual(['Roll location', 'Aimed: Optics', 'Aimed: Main body', 'Aimed: Arm 1', 'Aimed: Arm 2', 'Aimed: Arm 3', 'Aimed: Thruster']);
+    expect(opts).toEqual([
+      'Roll location',
+      'Aimed: Optics',
+      'Aimed: Main body',
+      'Aimed: Arm 1',
+      'Aimed: Arm 2',
+      'Aimed: Arm 3',
+      'Aimed: Thruster',
+    ]);
     await page.fill(`#fd-${id}`, '1');
     await page.click(`[data-fhit="${id}"]`);
-    await expect(page.locator(`#f-${id} [role=status]`)).toContainText(/^Location d20 \d+: (Optics|Main body|Arm [123]|Thruster)\./);
+    await expect(page.locator(`#f-${id} [role=status]`)).toContainText(
+      /^Location d20 \d+: (Optics|Main body|Arm [123]|Thruster)\./,
+    );
   });
 
   test('loot rolls and goes to the character; XP is awarded once', async ({ app, page }) => {

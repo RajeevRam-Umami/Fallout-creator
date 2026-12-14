@@ -14,7 +14,11 @@ async function pdfFields(bytes) {
   const out = {};
   for (const f of doc.getForm().getFields()) {
     const n = f.getName();
-    try { out[n] = f.getText ? (f.getText() || '') : (f.isChecked ? f.isChecked() : ''); } catch { out[n] = ''; }
+    try {
+      out[n] = f.getText ? f.getText() || '' : f.isChecked ? f.isChecked() : '';
+    } catch {
+      out[n] = '';
+    }
   }
   return { out, pages: doc.getPageCount() };
 }
@@ -63,7 +67,10 @@ test.describe('Save and load', () => {
     await expect.poll(async () => (await app.state())?.name).toBe('Filer');
   });
 
-  test('old saves without mode fields migrate: complete → Play, incomplete → Build', async ({ app, page }) => {
+  test('old saves without mode fields migrate: complete → Play, incomplete → Build', async ({
+    app,
+    page,
+  }) => {
     const old = vaultDweller();
     for (const k of ['mode', 'tab', 'played']) delete old[k];
     await app.open(old);

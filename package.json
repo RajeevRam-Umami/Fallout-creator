@@ -9,7 +9,9 @@
     "test": "playwright test",
     "test:headed": "playwright test --headed",
     "test:report": "playwright show-report",
-    "pretest": "npm run build"
+    "pretest": "npm run build",
+    "format": "prettier --write app tests",
+    "format:check": "prettier --check app tests"
   },
   "devDependencies": {
     "@playwright/test": "1.49.1",
@@ -17,6 +19,7 @@
     "@types/react-dom": "^18.3.7",
     "@vitejs/plugin-react": "^4.7.0",
     "pdf-lib": "1.17.1",
+    "prettier": "^3.10.3",
     "typescript": "^5.9.3",
     "vite": "^5.4.21",
     "vite-plugin-singlefile": "^2.3.4"

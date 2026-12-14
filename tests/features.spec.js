@@ -2,7 +2,13 @@
 const { test, expect, vaultDweller } = require('./helpers');
 
 const gm = (extra = {}) => vaultDweller({ mode: 'gm', gmPrev: 'play', gmTab: 'combat', ...extra });
-const foes = (page) => page.evaluate(() => [...document.querySelectorAll('.foe')].map((c) => ({ id: c.id.slice(2), name: c.querySelector('h3').innerText.trim() })));
+const foes = (page) =>
+  page.evaluate(() =>
+    [...document.querySelectorAll('.foe')].map((c) => ({
+      id: c.id.slice(2),
+      name: c.querySelector('h3').innerText.trim(),
+    })),
+  );
 const CD = { 1: [1, 0], 2: [2, 0], 3: [0, 0], 4: [0, 0], 5: [1, 1], 6: [1, 1] };
 
 test.describe('Dice roller', () => {
@@ -71,7 +77,9 @@ test.describe('Dice roller', () => {
   });
 
   test('AP from a test can be saved to the party pool, reduced by Fatigue', async ({ app, page }) => {
-    await page.addInitScript(() => { Math.random = () => 0.01; }); // every d20 rolls 1
+    await page.addInitScript(() => {
+      Math.random = () => 0.01;
+    }); // every d20 rolls 1
     await app.open(vaultDweller({ surv: { h: 1, t: 1, s: 0, f: 1 } }));
     await page.click('#dicefab');
     await page.fill('#rtn', '10');
@@ -104,25 +112,45 @@ test.describe('Injuries, conditions and Action Points', () => {
 
   test('small hits do not injure; body types get their own locations', async ({ app, page }) => {
     await app.open(gm());
-    for (const n of ['Dog', 'Protectron', 'Mister Handy']) { await page.selectOption('#fsel', n); await page.click('#fadd'); }
+    for (const n of ['Dog', 'Protectron', 'Mister Handy']) {
+      await page.selectOption('#fsel', n);
+      await page.click('#fadd');
+    }
     const list = await foes(page);
-    const kind = (name) => page.locator(`#f-${list.find((f) => f.name === name).id} .bodymap`).getAttribute('data-kind');
+    const kind = (name) =>
+      page.locator(`#f-${list.find((f) => f.name === name).id} .bodymap`).getAttribute('data-kind');
     expect(await kind('Dog')).toBe('quad');
     expect(await kind('Protectron')).toBe('robot');
     expect(await kind('Mister Handy')).toBe('handy');
     const dog = list.find((f) => f.name === 'Dog').id;
-    await expect(page.locator(`#fl-${dog} option`)).toContainText(['Roll location', 'Aimed: Head', 'Aimed: Body', 'Aimed: Left front leg', 'Aimed: Right front leg', 'Aimed: Left hind leg', 'Aimed: Right hind leg']);
+    await expect(page.locator(`#fl-${dog} option`)).toContainText([
+      'Roll location',
+      'Aimed: Head',
+      'Aimed: Body',
+      'Aimed: Left front leg',
+      'Aimed: Right front leg',
+      'Aimed: Left hind leg',
+      'Aimed: Right hind leg',
+    ]);
     await page.fill(`#fd-${dog}`, '2');
     await page.click(`[data-fhit="${dog}"]`);
     await expect(page.locator(`#f-${dog} .loct.inj`)).toHaveCount(0);
     await expect(page.locator(`#f-${dog} .loct.last`)).toHaveCount(1); // last hit location is highlighted
     // left/right badges on the limbs
-    expect(await page.locator(`#f-${dog} .bodymap .gil`).evaluateAll((b) => b.map((x) => x.dataset.l))).toEqual(['L', 'R', 'L', 'R']);
+    expect(
+      await page.locator(`#f-${dog} .bodymap .gil`).evaluateAll((b) => b.map((x) => x.dataset.l)),
+    ).toEqual(['L', 'R', 'L', 'R']);
   });
 
-  test('per-location DR incl. poison where the book varies it (mirelurk face); flat poison in the header', async ({ app, page }) => {
+  test('per-location DR incl. poison where the book varies it (mirelurk face); flat poison in the header', async ({
+    app,
+    page,
+  }) => {
     await app.open(gm());
-    for (const n of ['Mirelurk', 'Brotherhood Scribe']) { await page.selectOption('#fsel', n); await page.click('#fadd'); }
+    for (const n of ['Mirelurk', 'Brotherhood Scribe']) {
+      await page.selectOption('#fsel', n);
+      await page.click('#fadd');
+    }
     const list = await foes(page);
     const id = (n) => list.find((f) => f.name === n).id;
     const tile = (n, k) => page.locator(`#f-${id(n)} [data-floc="${k}"] .ldr`);
@@ -142,13 +170,19 @@ test.describe('Injuries, conditions and Action Points', () => {
     const [{ id }] = await foes(page);
     await page.click(`#f-${id} .fbody details summary`);
     await page.click(`[data-fcond="${id}"][data-c="stunned"]`);
-    await expect(page.locator(`[data-fcond="${id}"][data-c="stunned"]`)).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator(`[data-fcond="${id}"][data-c="stunned"]`)).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
     await expect(page.locator(`#f-${id} .fbody`)).toContainText('Loses its normal actions');
   });
 
   test('party and GM AP pools; party pool caps at 6', async ({ app, page }) => {
     await app.open(gm());
-    for (let i = 0; i < 8; i++) { const b = page.locator('#enc [data-ap="1"]'); if (await b.isEnabled()) await b.click(); }
+    for (let i = 0; i < 8; i++) {
+      const b = page.locator('#enc [data-ap="1"]');
+      if (await b.isEnabled()) await b.click();
+    }
     await page.click('#enc [data-apgm="1"]');
     await page.click('#enc [data-apgm="1"]');
     const s = await app.state();
@@ -175,7 +209,10 @@ test.describe('Injuries, conditions and Action Points', () => {
 });
 
 test.describe('Needs', () => {
-  test('eating and drinking move Hunger and Thirst; combat and sleep move them back', async ({ app, page }) => {
+  test('eating and drinking move Hunger and Thirst; combat and sleep move them back', async ({
+    app,
+    page,
+  }) => {
     await app.open(vaultDweller({ tab: 'status', surv: { h: 3, t: 2, s: 2, f: 0 } }));
     await expect(page.locator('#needs')).toContainText('Hungry');
     await app.tab('inventory');
@@ -229,7 +266,10 @@ test.describe('Stash and favourites', () => {
 test.describe('Power armour', () => {
   test('frame first, then pieces; DR, STR 11 and weight while powered', async ({ app, page }) => {
     await app.open(vaultDweller({ tab: 'armour' }));
-    const add = async (re) => { await app.pick('#apsel', re); await page.click('#apadd'); };
+    const add = async (re) => {
+      await app.pick('#apsel', re);
+      await page.click('#apadd');
+    };
     await add(/^T-45 Power Armor Chest Piece/);
     await page.locator('[data-eq^="add:"]').last().click();
     await expect(page.locator('#armroom')).toContainText('Wear the frame first');

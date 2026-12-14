@@ -6,7 +6,8 @@ test.describe('Build mode', () => {
     await app.open();
     await expect(page.locator('#steps button')).toHaveCount(6);
     await expect(page.locator('[data-o]')).toHaveCount(6);
-    for (const o of ['bos', 'ghoul', 'sm', 'handy', 'surv', 'vault']) await expect(page.locator(`[data-o="${o}"]`)).toBeVisible();
+    for (const o of ['bos', 'ghoul', 'sm', 'handy', 'surv', 'vault'])
+      await expect(page.locator(`[data-o="${o}"]`)).toBeVisible();
     await expect(page.locator('#next')).toHaveText('Next');
   });
 
@@ -68,7 +69,10 @@ test.describe('Build mode', () => {
     expect(await app.stat('Melee bonus')).toBe('+1 CD'); // STR 7
   });
 
-  test('tags: Vault Dweller gets 4, Ghoul gets Survival free, Brotherhood needs a tech tag', async ({ app, page }) => {
+  test('tags: Vault Dweller gets 4, Ghoul gets Survival free, Brotherhood needs a tech tag', async ({
+    app,
+    page,
+  }) => {
     await app.open();
     await page.click('[data-o="vault"]');
     await page.click('[data-go="2"]');
@@ -135,7 +139,23 @@ test.describe('Build mode', () => {
     await page.click('[data-arr="bal"]');
     await page.click('#next');
     for (const s of ['Small Guns', 'Sneak', 'Medicine', 'Lockpick']) await page.click(`[data-tag="${s}"]`);
-    for (const s of ['Small Guns', 'Sneak', 'Medicine', 'Lockpick', 'Athletics', 'Athletics', 'Athletics', 'Repair', 'Repair', 'Repair', 'Science', 'Science', 'Science', 'Survival', 'Survival']) {
+    for (const s of [
+      'Small Guns',
+      'Sneak',
+      'Medicine',
+      'Lockpick',
+      'Athletics',
+      'Athletics',
+      'Athletics',
+      'Repair',
+      'Repair',
+      'Repair',
+      'Science',
+      'Science',
+      'Science',
+      'Survival',
+      'Survival',
+    ]) {
       const b = page.locator(`[data-k="${s}"][data-v="1"]`);
       if (await b.isEnabled()) await b.click();
     }

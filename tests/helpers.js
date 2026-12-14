@@ -26,8 +26,10 @@ async function wire(page, server, { seed = 42 } = {}) {
   await page.addInitScript(SEEDED_RANDOM(seed));
   await page.route('**/*', async (route) => {
     const url = route.request().url();
-    if (url.includes('pdf-lib')) return route.fulfill({ path: PDFLIB, contentType: 'application/javascript' });
-    if (url.includes('fonts.googleapis') || url.includes('fonts.gstatic')) return route.fulfill({ body: '', contentType: 'text/css' });
+    if (url.includes('pdf-lib'))
+      return route.fulfill({ path: PDFLIB, contentType: 'application/javascript' });
+    if (url.includes('fonts.googleapis') || url.includes('fonts.gstatic'))
+      return route.fulfill({ body: '', contentType: 'text/css' });
     if (url.includes('.supabase.co/')) return server.handle(route);
     if (url.startsWith('file:')) return route.continue();
     return route.abort();
@@ -36,38 +38,71 @@ async function wire(page, server, { seed = 42 } = {}) {
 }
 
 const test = base.test.extend({
-  server: async ({}, use) => { await use(createMockServer()); },
+  server: async ({}, use) => {
+    await use(createMockServer());
+  },
   app: async ({ page, server }, use) => {
     const errors = await wire(page, server);
     const app = {
-      page, errors, url: APP_URL,
+      page,
+      errors,
+      url: APP_URL,
       async open(state, gm) {
         await page.goto(APP_URL);
         await page.evaluate(() => localStorage.clear());
         if (state || gm) {
-          await page.evaluate(([k, s, gk, g]) => {
-            if (s) localStorage.setItem(k, JSON.stringify(s));
-            if (g) localStorage.setItem(gk, JSON.stringify(g));
-          }, [KEY, state, GKEY, gm]);
+          await page.evaluate(
+            ([k, s, gk, g]) => {
+              if (s) localStorage.setItem(k, JSON.stringify(s));
+              if (g) localStorage.setItem(gk, JSON.stringify(g));
+            },
+            [KEY, state, GKEY, gm],
+          );
         }
         await page.reload();
       },
       state: () => page.evaluate((k) => JSON.parse(localStorage.getItem(k) || 'null'), KEY),
       gmState: () => page.evaluate((k) => JSON.parse(localStorage.getItem(k) || 'null'), GKEY),
-      bar: () => page.locator('#bar').innerText().then((t) => t.replace(/\s+/g, ' ')),
+      bar: () =>
+        page
+          .locator('#bar')
+          .innerText()
+          .then((t) => t.replace(/\s+/g, ' ')),
       /** value shown in the stats bar for a label, e.g. stat('Initiative') -> '12' */
-      stat: (label) => page.evaluate((l) => { const s = [...document.querySelectorAll('#bar .stat')].find((x) => x.querySelector('span').textContent.trim() === l); return s ? s.querySelector('b').textContent.trim() : null; }, label),
+      stat: (label) =>
+        page.evaluate((l) => {
+          const s = [...document.querySelectorAll('#bar .stat')].find(
+            (x) => x.querySelector('span').textContent.trim() === l,
+          );
+          return s ? s.querySelector('b').textContent.trim() : null;
+        }, label),
       toast: () => page.locator('#toast').innerText(),
       /** text of the weapon card whose heading contains `name` */
       weapon: (name) => page.locator('.wcard', { hasText: name }).first(),
       /** choose the first <option> whose text matches `re` (works inside closed <details>) */
       async pick(sel, re) {
-        const v = await page.locator(sel).evaluate((el, src) => { const r = new RegExp(src); const o = [...el.options].find((x) => r.test(x.textContent)); return o ? o.value : null; }, re.source);
+        const v = await page.locator(sel).evaluate((el, src) => {
+          const r = new RegExp(src);
+          const o = [...el.options].find((x) => r.test(x.textContent));
+          return o ? o.value : null;
+        }, re.source);
         if (v === null) throw new Error(`no option matching ${re} in ${sel}`);
         await page.locator(sel).selectOption(v, { force: true });
       },
       /** DR table as {Head:[phys,energy,rad], ...} */
-      dr: () => page.evaluate(() => { const o = {}; const t = [...document.querySelectorAll('table')].find((x) => /Physical/.test(x.textContent) && /Left arm/.test(x.textContent) && x.offsetParent); t && t.querySelectorAll('tr').forEach((r) => { const c = [...r.cells].map((x) => x.textContent.trim()); if (c[0] !== 'Location') o[c[0]] = c.slice(1); }); return o; }),
+      dr: () =>
+        page.evaluate(() => {
+          const o = {};
+          const t = [...document.querySelectorAll('table')].find(
+            (x) => /Physical/.test(x.textContent) && /Left arm/.test(x.textContent) && x.offsetParent,
+          );
+          t &&
+            t.querySelectorAll('tr').forEach((r) => {
+              const c = [...r.cells].map((x) => x.textContent.trim());
+              if (c[0] !== 'Location') o[c[0]] = c.slice(1);
+            });
+          return o;
+        }),
       tab: (t) => page.click(`[data-tab="${t}"]`),
       gmTab: (t) => page.click(`[data-gtab="${t}"]`),
     };
@@ -79,12 +114,41 @@ const test = base.test.extend({
 // A finished, valid level-1 Vault Dweller in Play mode.
 // S6 P6 E6 C5 I6 A6 L5 -> HP 11, Defense 1, Initiative 12, Carry 210, Luck 5
 function vaultDweller(extra = {}) {
-  return Object.assign({
-    mode: 'play', tab: 'weapons', played: 1, step: 5, name: 'Ace', concept: '', origin: 'vault', traits: [], gifted: [],
-    d: { STR: 1, PER: 1, END: 1, CHA: 0, INT: 1, AGI: 1, LCK: 0 },
-    tags: ['Small Guns', 'Sneak', 'Medicine', 'Lockpick'], buy: { 'Small Guns': 1, Sneak: 1, Medicine: 1, Lockpick: 1, Athletics: 3, Repair: 3, Science: 3, Survival: 2 },
-    perks: ['Ghost'], pack: 'Vault-Tec Security', picks: {}, rolls: {}, trinket: '', notes: '', xp: 0, lv: [], lu: null,
-  }, extra);
+  return Object.assign(
+    {
+      mode: 'play',
+      tab: 'weapons',
+      played: 1,
+      step: 5,
+      name: 'Ace',
+      concept: '',
+      origin: 'vault',
+      traits: [],
+      gifted: [],
+      d: { STR: 1, PER: 1, END: 1, CHA: 0, INT: 1, AGI: 1, LCK: 0 },
+      tags: ['Small Guns', 'Sneak', 'Medicine', 'Lockpick'],
+      buy: {
+        'Small Guns': 1,
+        Sneak: 1,
+        Medicine: 1,
+        Lockpick: 1,
+        Athletics: 3,
+        Repair: 3,
+        Science: 3,
+        Survival: 2,
+      },
+      perks: ['Ghost'],
+      pack: 'Vault-Tec Security',
+      picks: {},
+      rolls: {},
+      trinket: '',
+      notes: '',
+      xp: 0,
+      lv: [],
+      lu: null,
+    },
+    extra,
+  );
 }
 
 module.exports = { test, expect: base.expect, vaultDweller, APP_URL, KEY, GKEY, wire };

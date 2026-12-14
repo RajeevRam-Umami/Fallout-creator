@@ -1,0 +1,5 @@
+index.html
+node_modules
+playwright-report
+test-results
+app/src/data/game-icons.ts

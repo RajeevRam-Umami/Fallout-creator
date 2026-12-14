@@ -10,24 +10,60 @@ React 18 + TypeScript, bundled by Vite into a single `index.html` (scripts and s
 
 ```
 app/
-  index.html            page shell (fonts, meta, #root)
-  vite.config.ts        single-file build, output to ../index.html
-  src/main.tsx          entry
-  src/styles.css        all styles
-  src/data/             enemies, game-icons artwork, errata notes
-  src/engine/core.ts    rules, character state, saving, PDF, campaign sync, dice; `act` holds every action the UI can take
-  src/ui/               React components (shell, build steps, weapons, armour, status, inventory, level up, sheet, GM tables, encounter, campaign, dice roller)
+  index.html               page shell (fonts, meta, #root)
+  vite.config.ts           single-file build, output to ../index.html
+  src/
+    main.tsx               entry: tidy the saved character, then render <App />
+    styles.css             all styles
+    data/                  game data only, no app state (rulebook tables)
+      attributes, origins, perks, weapons, weapon-mods, apparel, items, gear-packs,
+      roll-tables, bestiary, enemies, body, survival, errata, navigation,
+      game-icons (artwork), indicator-icons (small icons and which labels get them)
+    engine/                rules and state, no React
+      store.ts             the character, saving, and the change notification React listens to
+      actions.ts           every action the UI can take, grouped by screen
+      character.ts         S.P.E.C.I.A.L., skills, perks, level, derived stats
+      apparel.ts           wearing rules and DR by location;  power-armour.ts
+      weapons.ts           to-hit, damage, mods, ammo
+      inventory.ts         items, effects, HP, Luck, caps, carry weight;  survival.ts (needs)
+      gear.ts              the starting gear pack;  level-up.ts
+      roll-tables.ts       GM tables: rolling, giving results, describing loot
+      encounter.ts         GM combat: enemies, DR by location, hits, loot
+      dice.ts              d20s, combat dice and the dice roller
+      campaign.ts          campaign sync (players and GM)
+      save.ts, pdf.ts      save codes and files; the editable PDF sheet
+      labels.ts            matching labels to icons and hit locations
+    ui/                    React components
+      app.tsx              picks the mode: Build, Play or GM
+      use-engine.ts        re-render on engine changes
+      layout/              header, stats bar, build footer, toast
+      build/               the six build steps
+      play/                one file per Play tab (weapons, apparel, status, inventory, level up, sheet)
+      gm/                  GM mode: roll tables, encounter tracker, campaign tab
+      shared/              icons, controls, body map, character summary, dice roller, join-campaign card
 ```
 
-The engine keeps one mutable character (`st`) and notifies React after each action; components read it through `useEngine()` and change it only through `act`. Saves keep the same format as before, so old save codes and files still load.
+**How a change flows.** A component calls an action (`actions.fireWeapon(id)`). The action changes `character` (or GM/campaign state) and calls `commitChange()`, which tidies the character, saves it to the device (and the campaign), and calls `notify()`. Every component re-renders through `useEngine()` and reads the new numbers straight from the engine. Components never change engine state themselves; short-lived UI state (an open panel, a half-typed search) lives in the component.
+
+**Naming.**
+- Actions are verbs that say what they do: `equipApparel`, `adjustHP`, `rollEnemyLoot`, `playCampaignCharacter`.
+- Engine reads are nouns or questions: `derivedStats()`, `skillRank(skill)`, `isRobot()`, `wornApparel()`.
+- Game data constants are `UPPER_CASE` (`WEAPONS`, `ROLL_TABLES`); each table has a comment describing its row format.
+- Files are `kebab-case`; components are `PascalCase` and named for what they show (`WeaponsTab`, `EnemyCard`).
+- The saved character keeps its original short property names (`d`, `buy`, `eq`, `weq`, …) so existing saves keep loading. Each one is documented on the `Character` interface in `engine/store.ts`.
 
 ```bash
 npm install
 npm run dev        # live-reloading dev server
 npm run build      # type-check, then write index.html
+npm run format     # Prettier
 ```
 
-Commit the rebuilt `index.html` with your changes: that file is what the site serves. TypeScript runs in strict mode, with null checks and implicit `any` relaxed for the rules engine, which came from the earlier plain-JavaScript version.
+Commit the rebuilt `index.html` with your changes: that file is what the site serves (CI checks it matches the source). TypeScript runs in strict mode, with null checks and implicit `any` relaxed for the rules engine, which came from the earlier plain-JavaScript version.
+
+## Campaign server
+
+`supabase/schema.sql` is the live database (Supabase project "fallout-campaigns"). The browser can only call its functions, never the tables. Players join with the player code; each device playing a character holds its own secret for it, and anyone with the player code can open a campaign character on another device (`open_character`), which issues that device a secret. GM codes stay on the GM's device. `tests/mock-supabase.js` mirrors the same rules for the tests; change both together.
 
 ## Tests
 
@@ -50,7 +86,7 @@ They also run on GitHub for every push (Actions → Tests).
 | `tests/level.spec.js` | XP, level-up steps, skipping, back/cancel/undo, rank cap |
 | `tests/save-pdf.spec.js` | Save code, save file, old-save migration, the fillable PDF (fields are read back and checked) |
 | `tests/gm.spec.js` | Every roll table, picking rows, giving results, errata notes, the encounter tracker (DR, immunity, location, loot, XP) |
-| `tests/sync.spec.js` | Campaign codes, roster, sending items/caps/XP, loot targeting, wrong codes, character secrets, leaving/removing |
+| `tests/sync.spec.js` | Campaign codes, roster, sending items/caps/XP, loot targeting, wrong codes, character secrets, leaving/removing, picking up a character on another device |
 | `tests/features.spec.js` | Dice roller (tests, crits, complications, re-rolls, combat dice, AP), injuries and conditions, body types, AP pools, needs, stash, favourites, power armour |
 | `tests/smoke.spec.js` | Every screen on phone and desktop with no JavaScript errors |
 
