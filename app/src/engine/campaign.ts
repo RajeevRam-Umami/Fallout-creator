@@ -371,8 +371,13 @@ export async function openCampaignCharacter(code: string, id: string) {
     if (character.sync) await pushCharacter();
     const opened = await callServer('open_character', { p_code: code, p_id: id });
     const known = knownCampaigns.find((c) => c.code === code);
+    const campaignName =
+      (known && known.name) ||
+      (character.sync && character.sync.code === code && character.sync.name) ||
+      code;
+    rememberCampaign(code, campaignName);
     replaceCharacter(Object.assign(newCharacter(), opened.save));
-    character.sync = { code, name: (known && known.name) || code, id, secret: opened.secret };
+    character.sync = { code, name: campaignName, id, secret: opened.secret };
     if (currentOrigin()) startPlaying();
     else character.mode = 'build';
     campaignMessage = 'Now playing ' + (character.name || 'this character') + '.';

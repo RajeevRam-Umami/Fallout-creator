@@ -1006,10 +1006,14 @@ export const actions = {
     openGmCampaign(playerCode, gmCode);
   },
   joinAsPlayer() {
-    character.mode = character.gmPrev === 'play' ? 'play' : 'build';
+    setGmMessage('');
+    actions.goToJoinCampaign();
+  },
+  /** show the join-a-campaign card: Play → Sheet, or the first build step */
+  goToJoinCampaign() {
+    if (character.mode === 'gm') character.mode = character.gmPrev === 'play' ? 'play' : 'build';
     if (character.mode === 'play') character.tab = 'sheet';
     else character.step = 0;
-    setGmMessage('');
     commitChange();
     requestUi({ open: 'join', focus: 'campcode' });
   },

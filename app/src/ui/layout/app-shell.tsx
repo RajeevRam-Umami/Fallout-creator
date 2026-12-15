@@ -1,4 +1,5 @@
 // Header (mode buttons, icon toggle, steps/tabs), the stats bar, the build footer, toast and credits.
+import { CharacterMenu } from './character-menu';
 import { KEYWORD_ICONS } from '../../data/indicator-icons';
 import { BUILD_STEPS, GM_TABS, PLAY_TABS } from '../../data/navigation';
 import { actions } from '../../engine/actions';
@@ -69,6 +70,7 @@ export function Header() {
     <header>
       <div className="wrap">
         <div className="mode">
+          {!gm && <CharacterMenu />}
           {mode}
           <button
             id="icontoggle"

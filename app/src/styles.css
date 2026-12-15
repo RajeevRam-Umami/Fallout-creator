@@ -992,7 +992,8 @@ textarea {
   justify-content: flex-end;
   margin-bottom: 6px;
 }
-.mode button {
+.mode > button,
+.mode > .charmenu > button {
   border: 1px solid #6d8bbf;
   background: transparent;
   color: #fff;
@@ -1931,4 +1932,53 @@ th {
 /* flying insects have five locations: let Legs fill the second row */
 .bodymap[data-kind='fly'] .loct:last-child {
   grid-column: span 2;
+}
+
+/* header: the Characters menu */
+.mode {
+  position: relative;
+}
+/* the panel lines up with the right edge of the header buttons, so it never runs off screen */
+.charmenu {
+  position: static;
+  display: flex;
+  min-width: 0;
+}
+.charmenu-panel {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 40;
+  width: min(360px, calc(100vw - 32px));
+  max-height: 70vh;
+  overflow: auto;
+  background: var(--bg);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 12px 14px;
+  text-align: left;
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.25);
+}
+.charmenu-panel h3 {
+  font-size: 17px;
+  margin: 4px 0 2px;
+}
+.charmenu-panel section + section {
+  border-top: 1px solid var(--line);
+  margin-top: 8px;
+  padding-top: 6px;
+}
+.charmenu-panel .camplist {
+  padding-left: 0;
+  margin: 4px 0 8px;
+  list-style: none;
+}
+.charmenu-panel .camplist li {
+  display: flex;
+  gap: 8px;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  padding: 6px 0;
 }

@@ -355,4 +355,25 @@ test.describe('Campaign sync', () => {
     await page.click('[data-gtab="loot"]');
     await expect(page.locator('#gtarget option')).toHaveText(['Ace (this device)']);
   });
+
+  test('the header Characters menu picks up a campaign character', async ({ app, page, browser, server }) => {
+    const gm = await gmPage(browser, server);
+    const G = await createCampaign(gm);
+    await join(app, page, G.code);
+    await expect.poll(() => [...server.db.characters.values()][0]?.save?.name, { timeout: 6000 }).toBe('Ace');
+    const id = [...server.db.characters.keys()][0];
+    await page.click('#charmenu');
+    await expect(page.locator(`#charmenu-panel [data-menucamp="${G.code}"]`)).toContainText('Playing now');
+    await page.click('#charmenu'); // closes
+    await expect(page.locator('#charmenu-panel')).toHaveCount(0);
+    await page.click('#wipe');
+    await page.click('#wipe');
+    await page.click('#charmenu');
+    await page.locator(`#charmenu-panel [data-playas="${id}"]`).click();
+    await expect(page.locator('#htitle')).toHaveText('Ace');
+    await expect(page.locator('#charmenu-panel')).toHaveCount(0);
+    await page.click('#charmenu');
+    await page.click('#charmenu-join');
+    await expect(page.locator('#campcard')).toBeVisible();
+  });
 });

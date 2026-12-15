@@ -18,7 +18,7 @@ import { ConfirmButton } from './controls';
 const originName = (origin: string | null) => (ORIGINS.find((o) => o.id === origin) || { n: origin || '' }).n;
 
 /** characters already in a campaign, each with a button to play it on this device */
-function CampaignCharacterList({ code }: { code: string }) {
+export function CampaignCharacterList({ code }: { code: string }) {
   const list = campaignCharacters[code];
   // fetch fresh each time the list is shown
   useEffect(() => {
